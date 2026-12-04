@@ -24,24 +24,18 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Create package.json and install Capacitor
+      - name: Prepare Android SDK environment
         run: |
-          cat << 'EOF' > package.json
-          {
-            "name": "karmkand-sikhen",
-            "version": "1.0.0",
-            "description": "Karmkand Sikhen Android App",
-            "main": "index.js",
-            "scripts": {
-              "test": "echo \"ok\""
-            }
-          }
-          EOF
+          SDK_DIR="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
+      - name: Setup Capacitor and Android
+        run: |
+          npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android --no-audit --no-fund
-          npx cap init "Karmkand Sikhen" "in.karmkandsikhen.app" --web-dir www
+          npx cap init "Karmkand Sikhen" "in.karmkandsikhen.app" --web-dir=www
           npx cap add android
           npx cap copy android
 
@@ -49,7 +43,7 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
