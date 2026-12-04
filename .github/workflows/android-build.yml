@@ -50,11 +50,38 @@ jobs:
           npx cap add android
           npx cap copy android
 
-      - name: Build Debug APK
+      - name: Patch Kotlin stdlib (fix duplicate class)
         run: |
-          cd android
+          cat >> android/build.gradle <<'EOF'
+
+          subprojects {
+              configurations.all {
+                  resolutionStrategy {
+                      force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+                      force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+                      force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+                  }
+              }
+          }
+          EOF
+          echo "---- patched android/build.gradle tail ----"
+          tail -n 15 android/build.gradle
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          for i in 1 2 3; do
+            echo "===== Build attempt $i of 3 ====="
+            if ./gradlew assembleDebug --no-daemon; then
+              echo "===== Build succeeded on attempt $i ====="
+              exit 0
+            fi
+            echo "===== Build failed on attempt $i; waiting 30s before retry ====="
+            sleep 30
+          done
+          echo "===== All 3 build attempts failed ====="
+          exit 1
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
