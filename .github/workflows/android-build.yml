@@ -23,7 +23,6 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
-          cache: "gradle"                      # ← जोड़ा गया: dependency + wrapper कैश
 
       - name: Prepare Android SDK environment
         run: |
@@ -31,6 +30,17 @@ jobs:
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
           yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-21-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-21-
+            gradle-${{ runner.os }}-
 
       - name: Setup Capacitor and Android
         run: |
@@ -41,17 +51,10 @@ jobs:
           npx cap copy android
 
       - name: Build Debug APK
-        working-directory: android
         run: |
+          cd android
           chmod +x gradlew
-          for i in 1 2 3; do
-            if ./gradlew assembleDebug --no-daemon; then
-              break
-            fi
-            echo "Build failed (attempt $i/3) — संभवतः Maven Central का transient 429। 20s बाद दोबारा..."
-            sleep 20
-          done
-          test -f app/build/outputs/apk/debug/app-debug.apk || { echo "APK नहीं मिला"; exit 1; }
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
