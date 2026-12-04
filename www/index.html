@@ -1,570 +1,903 @@
+<?php
+ini_set('display_errors', '1');
+ini_set('display_startup_errors', '1');
+error_reporting(E_ALL);
+if (session_status() === PHP_SESSION_NONE) { @session_start(); }
+require_once __DIR__ . '/config.php';
+header('Content-Type: text/html; charset=utf-8');
+if (!function_exists('h')) { function h($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); } }
+$pdo = getDB();
+$portalFlashOk = ''; $portalFlashErr = '';
+define('KK_PORTAL_MAIL_FROM', 'noreply@karmkandsikhen.in');
+define('KK_PORTAL_APP_URL', 'https://play.google.com/store/apps/details?id=com.karmkand.sikhen');
+
+function portalCurrentLearnerId() { return isset($_SESSION['learner_id']) ? (int)$_SESSION['learner_id'] : 0; }
+function portalNormalizeTrack($raw) { return (strtoupper(trim((string)$raw)) === 'SAMANYA') ? 'SAMANYA' : 'MARMAGYA'; }
+function portalNormalizeTheme($raw) { $t = strtoupper(trim((string)$raw)); if ($t === 'DARK') return 'DARK'; if ($t === 'AUTO') return 'AUTO'; return 'LIGHT'; }
+
+function portalComputeEarnedTitle($khandNum, $avgPercent, $track = 'MARMAGYA') {
+    $khandNum = (int)$khandNum; $avgPercent = (int)$avgPercent;
+    if (portalNormalizeTrack($track) === 'SAMANYA') return 'सामान्य अध्येता';
+    if ($khandNum >= 17 && $avgPercent >= 80) return 'कर्मकाण्ड मर्मज्ञ';
+    if ($khandNum <= 7) { $stage = 'परामर्शक'; if ($avgPercent >= 90) return 'योग्य ' . $stage; if ($avgPercent >= 80) return 'कुशल ' . $stage; return $stage; }
+    elseif ($khandNum <= 11) { if ($avgPercent >= 90) return 'पौरोहित्य योग्य'; if ($avgPercent >= 80) return 'पौरोहित्य कुशल'; return 'पौरोहित्य सामान्य'; }
+    else { if ($avgPercent >= 90) return 'योग्य कर्मकाण्डी'; if ($avgPercent >= 80) return 'कुशल कर्मकाण्डी'; return 'सामान्य कर्मकाण्डी'; }
+}
+
+function portalComputeNextGoal($khandNum, $avgPercent, $track = 'MARMAGYA') {
+    $khandNum = (int)$khandNum; $avgPercent = (int)$avgPercent;
+    if (portalNormalizeTrack($track) === 'SAMANYA') { $nextK = min(16, $khandNum + 1); return "सामान्य मार्ग में खण्ड {$nextK} पूर्ण करें व ७०%+ अंक बनाए रखें।"; }
+    if ($khandNum >= 17 && $avgPercent >= 80) return "आपने सर्वोच्च 'कर्मकाण्ड मर्मज्ञ' लक्ष्य प्राप्त कर लिया है।";
+    if ($khandNum <= 7) { if ($avgPercent < 80) return "उपाधि को 'कुशल परामर्शक' बनाने के लिए औसत ८०%+ करें।"; if ($avgPercent < 90) return "उपाधि को 'योग्य परामर्शक' बनाने के लिए औसत ९०%+ करें।"; return "खण्ड ८ पूर्ण कर 'पौरोहित्य' सोपान में प्रवेश करें।"; }
+    elseif ($khandNum <= 11) { if ($avgPercent < 80) return "उपाधि को 'पौरोहित्य कुशल' करने के लिए औसत ८०%+ करें।"; if ($avgPercent < 90) return "उपाधि को 'पौरोहित्य योग्य' करने के लिए औसत ९०%+ करें।"; return "खण्ड १२ पूर्ण कर 'कर्मकाण्डी' सोपान में प्रवेश करें।"; }
+    else { if ($avgPercent < 80) return "उपाधि को 'कुशल कर्मकाण्डी' करने के लिए औसत ८०%+ करें।"; if ($avgPercent < 90) return "उपाधि को 'योग्य कर्मकाण्डी' करने के लिए औसत ९०%+ करें।"; if ($khandNum < 17) return "खण्ड १७ व शोध पूर्ण कर 'कर्मकाण्ड मर्मज्ञ' उपाधि प्राप्त करें।"; return "उत्तीर्ण शोध सहित ८०%+ औसत पूर्ण कर 'कर्मकाण्ड मर्मज्ञ' बनें।"; }
+}
+
+function portalComputeSectionsAverage($pdo, $learnerId, $fallbackPct = 0) {
+    try { $st = $pdo->prepare("SELECT khand_number, MAX(final_percent) AS best_pct FROM quiz_history WHERE learner_id = ? GROUP BY khand_number"); $st->execute(array((int)$learnerId)); $rows = $st->fetchAll(PDO::FETCH_ASSOC); if (!empty($rows)) { $sum = 0; $cnt = 0; foreach ($rows as $r) { $sum += (int)$r['best_pct']; $cnt++; } if ($cnt > 0) return (int)round($sum / $cnt); } } catch (Exception $e) {}
+    return (int)$fallbackPct;
+}
+
+function portalHasColumn($pdo, $table, $column) {
+    static $cache = array(); $cleanTable = preg_replace('/[^a-zA-Z0-9_]/', '', (string)$table); $cleanCol = preg_replace('/[^a-zA-Z0-9_]/', '', (string)$column); $key = $cleanTable . '.' . $cleanCol;
+    if (isset($cache[$key])) return $cache[$key];
+    try { $stmt = $pdo->prepare("SHOW COLUMNS FROM `" . $cleanTable . "` LIKE ?"); $stmt->execute(array($cleanCol)); $cache[$key] = (bool)$stmt->fetch(PDO::FETCH_ASSOC); } catch (Exception $e) { $cache[$key] = false; }
+    return $cache[$key];
+}
+
+function portalEnsureTables($pdo) {
+    try { $pdo->exec("CREATE TABLE IF NOT EXISTS learner_id_cards (id INT AUTO_INCREMENT PRIMARY KEY, learner_id INT NOT NULL UNIQUE, photo_url TEXT NULL, card_note TEXT NULL, extra_boxes_json LONGTEXT NULL, show_extra_boxes TINYINT(1) NOT NULL DEFAULT 1, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE TABLE IF NOT EXISTS contact_inquiries (id INT AUTO_INCREMENT PRIMARY KEY, sender_name VARCHAR(150) NOT NULL, sender_email VARCHAR(190) NOT NULL, subject_line VARCHAR(255) NOT NULL DEFAULT '', message_body TEXT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE TABLE IF NOT EXISTS portal_side_config (id INT PRIMARY KEY, menu_items_json LONGTEXT NULL, side_boxes_json LONGTEXT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); $pdo->exec("INSERT IGNORE INTO portal_side_config (id, menu_items_json, side_boxes_json) VALUES (1, NULL, NULL)"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE TABLE IF NOT EXISTS portal_site_settings (setting_key VARCHAR(100) PRIMARY KEY, setting_value TEXT NULL, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE TABLE IF NOT EXISTS portal_home_cards (id INT AUTO_INCREMENT PRIMARY KEY, card_order INT NOT NULL DEFAULT 1, title VARCHAR(200) NOT NULL, description TEXT NOT NULL, link_url TEXT NULL, link_text VARCHAR(100) NULL DEFAULT 'देखें', is_active TINYINT(1) NOT NULL DEFAULT 1) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE TABLE IF NOT EXISTS media_gallery (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL DEFAULT '', khand_number INT NOT NULL DEFAULT 0, file_url TEXT NOT NULL, file_path VARCHAR(255) NOT NULL DEFAULT '', created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE TABLE IF NOT EXISTS section_videos (id INT AUTO_INCREMENT PRIMARY KEY, khand_number INT NOT NULL DEFAULT 1, title VARCHAR(220) NOT NULL, youtube_url TEXT NOT NULL, description TEXT NULL, is_visible TINYINT(1) NOT NULL DEFAULT 0, sort_order INT NOT NULL DEFAULT 1, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); } catch (Exception $e) {}
+    try { $pdo->exec("CREATE TABLE IF NOT EXISTS shastriya_tathya (id INT AUTO_INCREMENT PRIMARY KEY, khand_number INT NOT NULL DEFAULT 1, item_order INT NOT NULL DEFAULT 1, heading VARCHAR(220) NOT NULL, fact_html LONGTEXT NOT NULL, is_visible TINYINT(1) NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); } catch (Exception $e) {}
+    $learnerCols = array('current_shodh' => "ALTER TABLE `learners` ADD COLUMN `current_shodh` INT NOT NULL DEFAULT 1", 'allow_shodh' => "ALTER TABLE `learners` ADD COLUMN `allow_shodh` TINYINT(1) NOT NULL DEFAULT 0", 'total_approved_shodh' => "ALTER TABLE `learners` ADD COLUMN `total_approved_shodh` INT NOT NULL DEFAULT 0", 'mobile_number' => "ALTER TABLE `learners` ADD COLUMN `mobile_number` VARCHAR(30) NULL", 'theme_mode' => "ALTER TABLE `learners` ADD COLUMN `theme_mode` VARCHAR(16) NOT NULL DEFAULT 'LIGHT'", 'photo_url' => "ALTER TABLE `learners` ADD COLUMN `photo_url` TEXT NULL", 'allow_jigyasa' => "ALTER TABLE `learners` ADD COLUMN `allow_jigyasa` TINYINT(1) NOT NULL DEFAULT 1", 'allow_peer_chat' => "ALTER TABLE `learners` ADD COLUMN `allow_peer_chat` TINYINT(1) NOT NULL DEFAULT 0", 'grace_marks' => "ALTER TABLE `learners` ADD COLUMN `grace_marks` INT NOT NULL DEFAULT 0", 'admin_override_paath' => "ALTER TABLE `learners` ADD COLUMN `admin_override_paath` INT NULL", 'admin_override_quiz' => "ALTER TABLE `learners` ADD COLUMN `admin_override_quiz` INT NULL", 'session_id' => "ALTER TABLE `learners` ADD COLUMN `session_id` VARCHAR(100) NULL");
+    foreach ($learnerCols as $colName => $alterSql) { try { if (!portalHasColumn($pdo, 'learners', $colName)) $pdo->exec($alterSql); } catch (Exception $eCol) {} }
+    $notifCols = array('duration_sec' => "ALTER TABLE `notifications_hub` ADD COLUMN `duration_sec` INT NOT NULL DEFAULT 15", 'marquee_speed' => "ALTER TABLE `notifications_hub` ADD COLUMN `marquee_speed` VARCHAR(16) NOT NULL DEFAULT 'NORMAL'", 'marquee_dir' => "ALTER TABLE `notifications_hub` ADD COLUMN `marquee_dir` VARCHAR(16) NOT NULL DEFAULT 'LEFT'");
+    foreach ($notifCols as $nCol => $nSql) { try { if (!portalHasColumn($pdo, 'notifications_hub', $nCol)) $pdo->exec($nSql); } catch (Exception $eN) {} }
+}
+
+function portalSendMail($toEmail, $subject, $bodyText) { $to = trim((string)$toEmail); if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) return false; $headers = "MIME-Version: 1.0\r\nContent-type: text/plain; charset=UTF-8\r\nFrom: कर्मकाण्ड सीखें <" . KK_PORTAL_MAIL_FROM . ">\r\nReply-To: " . KK_PORTAL_MAIL_FROM; return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $bodyText, $headers); }
+function portalNormalizeMobile($raw) { return preg_replace('/\D+/', '', (string)$raw); }
+function portalYoutubeEmbedUrl($url) { $u = trim((string)$url); if ($u === '') return ''; if (preg_match('~(?:youtu\.be/|youtube\.com/(?:watch\?v=|embed/|shorts/))([A-Za-z0-9_-]{6,})~', $u, $m)) return 'https://www.youtube.com/embed/' . $m[1]; return ''; }
+function portalSideIcon($url, $title) { $u = strtolower(trim((string)$url)); $t = trim((string)$title); if (strpos($u, 'view=home') !== false || mb_strpos($t, 'मुख्य', 0, 'UTF-8') !== false) return '🏛️'; if (strpos($u, 'view=study') !== false || mb_strpos($t, 'स्वाध्याय', 0, 'UTF-8') !== false) return '📖'; if (strpos($u, 'view=quiz') !== false || mb_strpos($t, 'आत्ममूल्यांकन', 0, 'UTF-8') !== false) return '📝'; if (strpos($u, 'view=shodh') !== false || mb_strpos($t, 'शोध', 0, 'UTF-8') !== false) return '📜'; if (strpos($u, 'view=videos') !== false || mb_strpos($t, 'वीडियो', 0, 'UTF-8') !== false) return '🎬'; if (strpos($u, 'view=facts') !== false || mb_strpos($t, 'तथ्य', 0, 'UTF-8') !== false) return '🪔'; if (strpos($u, 'view=report') !== false || mb_strpos($t, 'रिपोर्ट', 0, 'UTF-8') !== false) return '📊'; if (strpos($u, 'view=queries') !== false || mb_strpos($t, 'जिज्ञासा', 0, 'UTF-8') !== false) return '💬'; if (strpos($u, 'view=profile') !== false || mb_strpos($t, 'तप', 0, 'UTF-8') !== false || mb_strpos($t, 'प्रोफाइल', 0, 'UTF-8') !== false) return '🪷'; if (strpos($u, 'view=settings') !== false || mb_strpos($t, 'सेटिंग', 0, 'UTF-8') !== false) return '⚙️'; if (strpos($u, 'view=contact') !== false || mb_strpos($t, 'सम्पर्क', 0, 'UTF-8') !== false) return '📞'; if (strpos($u, 'play.google.com') !== false || mb_strpos($t, 'डाउनलोड', 0, 'UTF-8') !== false) return '📲'; return '🔸'; }
+function portalNormalizeMenuTitle($title) { $t = trim((string)$title); if ($t === 'स्वाध्याय (आलेख)') return 'स्वाध्याय'; if ($t === 'जिज्ञासा चैट' || $t === 'जिज्ञासा व रीसेट') return 'जिज्ञासा'; if ($t === 'प्रोफाइल / ID कार्ड' || $t === 'प्रोफाइल / मार्ग' || $t === 'प्रोफाइल') return 'स्वाध्याय तप'; return $t; }
+
+portalEnsureTables($pdo);
+
+if (isset($_GET['action']) && $_GET['action'] === 'logout') { unset($_SESSION['learner_id'], $_SESSION['learner_name'], $_SESSION['learner_email'], $_SESSION['kk_pwd_otp'], $_SESSION['kk_contact_otp']); header('Location: portal.php'); exit; }
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $act = isset($_POST['act']) ? $_POST['act'] : '';
+    try {
+        if ($act === 'set_top_theme') { $newTheme = portalNormalizeTheme(isset($_POST['top_theme_mode']) ? $_POST['top_theme_mode'] : 'LIGHT'); $_SESSION['kk_theme_mode'] = $newTheme; $curLid = portalCurrentLearnerId(); if ($curLid > 0 && portalHasColumn($pdo, 'learners', 'theme_mode')) $pdo->prepare("UPDATE learners SET theme_mode = ? WHERE id = ?")->execute(array($newTheme, $curLid)); $retView = isset($_POST['ret_view']) ? preg_replace('/[^a-z_]/', '', (string)$_POST['ret_view']) : 'home'; $retSec = isset($_POST['ret_section_id']) ? (int)$_POST['ret_section_id'] : 0; $loc = 'portal.php?view=' . ($retView !== '' ? $retView : 'home') . ($retSec > 0 ? '&section_id=' . $retSec : ''); header('Location: ' . $loc); exit; }
+        
+        if ($act === 'public_contact') { $sName = trim((string)(isset($_POST['sender_name']) ? $_POST['sender_name'] : '')); $sEmail = strtolower(trim((string)(isset($_POST['sender_email']) ? $_POST['sender_email'] : ''))); $sSub = trim((string)(isset($_POST['subject_line']) ? $_POST['subject_line'] : 'सम्पर्क')); $sMsg = trim((string)(isset($_POST['message_body']) ? $_POST['message_body'] : '')); if ($sName === '' || $sEmail === '' || !filter_var($sEmail, FILTER_VALIDATE_EMAIL) || $sMsg === '') throw new Exception('कृपया अपना नाम, मान्य ईमेल और संदेश अवश्य लिखें।'); $pdo->prepare("INSERT INTO contact_inquiries (sender_name, sender_email, subject_line, message_body, created_at) VALUES (?, ?, ?, ?, NOW())")->execute(array($sName, $sEmail, $sSub, $sMsg)); portalSendMail(KK_PORTAL_MAIL_FROM, 'नया संपर्क संदेश — कर्मकाण्ड सीखें', "नाम: {$sName}\nईमेल: {$sEmail}\nविषय: {$sSub}\n{$sMsg}"); $portalFlashOk = 'आपका संपर्क संदेश भेज दिया गया है।'; }
+        
+        if ($act === 'learner_send_otp') { $mobileIn = portalNormalizeMobile(isset($_POST['mobile_number']) ? $_POST['mobile_number'] : ''); $emailIn = strtolower(trim((string)(isset($_POST['email']) ? $_POST['email'] : ''))); if ($mobileIn === '' || strlen($mobileIn) < 10) throw new Exception('कृपया अपना मान्य पंजीकृत मोबाइल नंबर दर्ज करें।'); if ($emailIn === '' || !filter_var($emailIn, FILTER_VALIDATE_EMAIL)) throw new Exception('कृपया अपना मान्य पंजीकृत ईमेल दर्ज करें।'); $st = $pdo->prepare("SELECT id, full_name, email, mobile_number FROM learners WHERE LOWER(email) = ? LIMIT 1"); $st->execute(array($emailIn)); $lrn = $st->fetch(PDO::FETCH_ASSOC); if (!$lrn) throw new Exception('यह ईमेल किसी पंजीकृत अध्येता खाते से जुड़ा नहीं है।'); $dbMobile = portalNormalizeMobile(isset($lrn['mobile_number']) ? $lrn['mobile_number'] : ''); if ($dbMobile === '' || $dbMobile !== $mobileIn) throw new Exception('दर्ज किया गया मोबाइल नंबर इस ईमेल खाते के पंजीकृत मोबाइल नंबर से मेल नहीं खाता है।'); $otpCode = (string)mt_rand(100000, 999999); $_SESSION['kk_pwd_otp'] = array('learner_id' => (int)$lrn['id'], 'email' => $lrn['email'], 'mobile' => $dbMobile, 'otp' => $otpCode, 'expires_at' => time() + 600); $uName = isset($lrn['full_name']) ? $lrn['full_name'] : 'अध्येता'; $sent = portalSendMail($lrn['email'], 'पासवर्ड रीसेट OTP — कर्मकाण्ड सीखें', "नमस्कार {$uName},\n\nआपके खाते (पंजीकृत मोबाइल: {$dbMobile}) के पासवर्ड रीसेट हेतु OTP है: {$otpCode}\nयह OTP १० मिनट तक मान्य है।\n\nकर्मकाण्ड सीखें (" . KK_PORTAL_MAIL_FROM . ")"); if (!$sent) { unset($_SESSION['kk_pwd_otp']); throw new Exception('नो-रिप्लाई ईमेल सर्वर से OTP भेजने में समस्या आई।'); } $portalFlashOk = 'OTP आपके पंजीकृत ईमेल पर भेज दिया गया है। अब OTP दर्ज करें और नया पासवर्ड बनाकर सहेजें।'; }
+        
+        if ($act === 'learner_verify_otp_reset') { $otpIn = trim((string)(isset($_POST['otp_code']) ? $_POST['otp_code'] : '')); $newPass1 = isset($_POST['new_password']) ? (string)$_POST['new_password'] : ''; $newPass2 = isset($_POST['new_password_confirm']) ? (string)$_POST['new_password_confirm'] : ''; $otpSess = isset($_SESSION['kk_pwd_otp']) ? $_SESSION['kk_pwd_otp'] : null; if (!is_array($otpSess) || empty($otpSess['otp']) || empty($otpSess['expires_at']) || time() > (int)$otpSess['expires_at']) { unset($_SESSION['kk_pwd_otp']); throw new Exception('OTP सत्र समाप्त हो चुका है। कृपया पहले मोबाइल व ईमेल डालकर नया OTP मँगाएँ।'); } if ($otpIn === '' || !hash_equals((string)$otpSess['otp'], $otpIn)) throw new Exception('दर्ज किया गया OTP सही नहीं है।'); if (strlen($newPass1) < 6) throw new Exception('नया पासवर्ड कम से कम ६ अक्षरों का होना अनिवार्य है।'); if ($newPass1 !== $newPass2) throw new Exception('दोनों नए पासवर्ड बॉक्स में दर्ज मान समान नहीं हैं।'); $pdo->prepare("UPDATE learners SET password_hash = ? WHERE id = ?")->execute(array(password_hash($newPass1, PASSWORD_DEFAULT), (int)$otpSess['learner_id'])); $targetEmail = (string)$otpSess['email']; unset($_SESSION['kk_pwd_otp']); portalSendMail($targetEmail, 'पासवर्ड सफलतापूर्वक बदला गया — कर्मकाण्ड सीखें', "नमस्कार,\n\nOTP सत्यापन के पश्चात् आपके खाते का नया पासवर्ड सफलतापूर्वक सेट कर दिया गया है।\n\nकर्मकाण्ड सीखें (" . KK_PORTAL_MAIL_FROM . ")"); $portalFlashOk = 'OTP सत्यापित हो गया और नया पासवर्ड सेट हो गया। अब नए पासवर्ड से लॉगिन करें।'; }
+        
+        if ($act === 'learner_login') { $email = strtolower(trim((string)(isset($_POST['email']) ? $_POST['email'] : ''))); $pass = isset($_POST['password']) ? $_POST['password'] : ''; if ($email === '' || $pass === '') throw new Exception('कृपया ईमेल और पासवर्ड दर्ज करें।'); $st = $pdo->prepare("SELECT * FROM learners WHERE LOWER(email) = ? LIMIT 1"); $st->execute(array($email)); $lrn = $st->fetch(PDO::FETCH_ASSOC); if (!$lrn || empty($lrn['password_hash']) || !password_verify($pass, $lrn['password_hash'])) throw new Exception('ईमेल या पासवर्ड सही नहीं है।'); if ((isset($lrn['account_status']) ? $lrn['account_status'] : 'ACTIVE') === 'BLOCKED') throw new Exception('आपका खाता वर्तमान में ब्लॉक है।'); $_SESSION['learner_id'] = (int)$lrn['id']; $_SESSION['learner_name'] = $lrn['full_name']; $_SESSION['learner_email'] = $lrn['email']; header('Location: portal.php?view=study'); exit; }
+        
+        if ($act === 'learner_register') { $name = trim((string)(isset($_POST['full_name']) ? $_POST['full_name'] : '')); $email = strtolower(trim((string)(isset($_POST['email']) ? $_POST['email'] : ''))); $mobile = trim((string)(isset($_POST['mobile_number']) ? $_POST['mobile_number'] : '')); $pass = isset($_POST['password']) ? (string)$_POST['password'] : ''; $passConfirm = isset($_POST['password_confirm']) ? (string)$_POST['password_confirm'] : ''; $region = trim((string)(isset($_POST['region_shakha']) ? $_POST['region_shakha'] : '')); $track = portalNormalizeTrack(isset($_POST['selected_track']) ? $_POST['selected_track'] : 'MARMAGYA'); if ($name === '' || $email === '' || strlen($pass) < 6) throw new Exception('नाम, ईमेल और कम से कम ६ अक्षरों का पासवर्ड आवश्यक है।'); if ($pass !== $passConfirm) throw new Exception('पंजीकरण पासवर्ड और पुनः दर्ज पासवर्ड एक समान होने चाहिए।'); $chk = $pdo->prepare("SELECT id FROM learners WHERE LOWER(email) = ? LIMIT 1"); $chk->execute(array($email)); if ($chk->fetch()) throw new Exception('यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें।'); $hash = password_hash($pass, PASSWORD_DEFAULT); $initTitle = portalComputeEarnedTitle(1, 0, $track); $ins = $pdo->prepare("INSERT INTO learners (email, password_hash, full_name, mobile_number, region_shakha, selected_track, unlocked_paath, unlocked_quiz, earned_title, account_status, allow_jigyasa, allow_peer_chat, theme_mode) VALUES (?, ?, ?, ?, ?, ?, 1, 1, ?, 'ACTIVE', 1, 0, 'LIGHT')"); $ins->execute(array($email, $hash, $name, $mobile !== '' ? $mobile : null, $region, $track, $initTitle)); $_SESSION['learner_id'] = (int)$pdo->lastInsertId(); $_SESSION['learner_name'] = $name; $_SESSION['learner_email'] = $email; header('Location: portal.php?view=study'); exit; }
+        
+        $lid = portalCurrentLearnerId(); if ($lid <= 0) throw new Exception('कृपया पहले अध्येता खाते में लॉगिन करें।');
+        $lStmt = $pdo->prepare("SELECT * FROM learners WHERE id = ? LIMIT 1"); $lStmt->execute(array($lid)); $me = $lStmt->fetch(PDO::FETCH_ASSOC); if (!$me || (isset($me['account_status']) ? $me['account_status'] : 'ACTIVE') === 'BLOCKED') throw new Exception('खाता सक्रिय नहीं है।');
+        $effPaath = !empty($me['admin_override_paath']) ? (int)$me['admin_override_paath'] : (int)(isset($me['unlocked_paath']) ? $me['unlocked_paath'] : 1);
+        $effQuiz = !empty($me['admin_override_quiz']) ? (int)$me['admin_override_quiz'] : (int)(isset($me['unlocked_quiz']) ? $me['unlocked_quiz'] : 1);
+        
+        if ($act === 'update_profile_photo') { if (!isset($_FILES['profile_photo_file']) || !is_array($_FILES['profile_photo_file']) || (int)$_FILES['profile_photo_file']['error'] === UPLOAD_ERR_NO_FILE) throw new Exception('कृपया अपलोड करने के लिए एक फ़ोटो फ़ाइल चुनें।'); if ((int)$_FILES['profile_photo_file']['error'] !== UPLOAD_ERR_OK) throw new Exception('फ़ाइल अपलोड त्रुटि।'); if ((int)$_FILES['profile_photo_file']['size'] > 3 * 1024 * 1024) throw new Exception('फ़ोटो का आकार ३ MB से कम होना चाहिए।'); $tmpPath = (string)$_FILES['profile_photo_file']['tmp_name']; $imgInfo = @getimagesize($tmpPath); if ($imgInfo === false) throw new Exception('मान्य छवि फ़ाइल चुनें।'); $mimeToExt = array('image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'); $mime = isset($imgInfo['mime']) ? strtolower((string)$imgInfo['mime']) : ''; if (!isset($mimeToExt[$mime])) throw new Exception('केवल JPG, PNG, WEBP या GIF स्वीकार्य।'); $uploadDir = __DIR__ . '/uploads/profiles'; if (!is_dir($uploadDir)) @mkdir($uploadDir, 0755, true); if (!is_dir($uploadDir) || !is_writable($uploadDir)) throw new Exception('Upload folder writable नहीं।'); $fileName = 'learner_' . $lid . '_' . time() . '.' . $mimeToExt[$mime]; $destPath = $uploadDir . '/' . $fileName; if (!@move_uploaded_file($tmpPath, $destPath)) throw new Exception('फ़ोटो सहेजी नहीं जा सकी।'); $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http'; $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'katha.karmkandsikhen.in'; $dirUrl = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/'); $pUrl = $scheme . '://' . $host . $dirUrl . '/uploads/profiles/' . $fileName; $pdo->prepare("INSERT INTO learner_id_cards (learner_id, photo_url) VALUES (?, ?) ON DUPLICATE KEY UPDATE photo_url = VALUES(photo_url)")->execute(array($lid, $pUrl)); if (portalHasColumn($pdo, 'learners', 'photo_url')) $pdo->prepare("UPDATE learners SET photo_url = ? WHERE id = ?")->execute(array($pUrl, $lid)); $portalFlashOk = 'प्रोफ़ाइल फ़ोटो अपलोड हो गई।'; }
+        
+        if ($act === 'update_track') { $newTrack = portalNormalizeTrack(isset($_POST['selected_track']) ? $_POST['selected_track'] : 'MARMAGYA'); $defReg = isset($me['region_shakha']) ? $me['region_shakha'] : ''; $region = trim((string)(isset($_POST['region_shakha']) ? $_POST['region_shakha'] : $defReg)); $defName = isset($me['full_name']) ? $me['full_name'] : 'अध्येता'; $newName = trim((string)(isset($_POST['full_name']) ? $_POST['full_name'] : $defName)); if ($newName === '') $newName = $defName; $curAvgNow = portalComputeSectionsAverage($pdo, $lid, (int)(isset($me['running_average']) ? $me['running_average'] : 0)); $newTitle = portalComputeEarnedTitle(max(1, (int)(isset($me['last_passed_quiz']) ? $me['last_passed_quiz'] : 1)), $curAvgNow, $newTrack); $pdo->prepare("UPDATE learners SET full_name = ?, selected_track = ?, region_shakha = ?, running_average = ?, earned_title = ? WHERE id = ?")->execute(array($newName, $newTrack, $region, $curAvgNow, $newTitle, $lid)); $_SESSION['learner_name'] = $newName; $portalFlashOk = 'प्रोफ़ाइल और मार्ग अद्यतन हो गया।'; }
+        
+        if ($act === 'send_contact_update_otp') { $targetEmail = strtolower(trim((string)(isset($me['email']) ? $me['email'] : ''))); if ($targetEmail === '' || !filter_var($targetEmail, FILTER_VALIDATE_EMAIL)) throw new Exception('खाते में मान्य ईमेल नहीं।'); $otpC = (string)mt_rand(100000, 999999); $_SESSION['kk_contact_otp'] = array('learner_id' => $lid, 'otp' => $otpC, 'expires_at' => time() + 600); $sentC = portalSendMail($targetEmail, 'मोबाइल/ईमेल अपडेट OTP — कर्मकाण्ड सीखें', "नमस्कार,\n\nOTP: {$otpC}\nवैधता: १० मिनट।\n\nकर्मकाण्ड सीखें"); if (!$sentC) { unset($_SESSION['kk_contact_otp']); throw new Exception('OTP भेजा नहीं जा सका।'); } $portalFlashOk = 'OTP भेज दिया गया।'; }
+        
+        if ($act === 'update_contact_info') { $newMobileRaw = trim((string)(isset($_POST['new_mobile']) ? $_POST['new_mobile'] : '')); $newMobileNorm = portalNormalizeMobile($newMobileRaw); $newEmailIn = strtolower(trim((string)(isset($_POST['new_email']) ? $_POST['new_email'] : ''))); $authMethod = isset($_POST['auth_method']) ? $_POST['auth_method'] : 'password'; $curPassIn = isset($_POST['current_password']) ? $_POST['current_password'] : ''; $otpIn = trim((string)(isset($_POST['contact_otp']) ? $_POST['contact_otp'] : '')); if ($newMobileNorm === '' || strlen($newMobileNorm) < 10) throw new Exception('मान्य मोबाइल नंबर दर्ज करें।'); if ($newEmailIn === '' || !filter_var($newEmailIn, FILTER_VALIDATE_EMAIL)) throw new Exception('मान्य ईमेल दर्ज करें।'); $verified = false; if ($authMethod === 'otp') { $cSess = isset($_SESSION['kk_contact_otp']) ? $_SESSION['kk_contact_otp'] : null; if (!is_array($cSess) || (int)$cSess['learner_id'] !== $lid || empty($cSess['otp']) || time() > (int)$cSess['expires_at']) throw new Exception('OTP मान्य नहीं।'); if ($otpIn === '' || !hash_equals((string)$cSess['otp'], $otpIn)) throw new Exception('OTP गलत।'); unset($_SESSION['kk_contact_otp']); $verified = true; } else { if ($curPassIn === '' || empty($me['password_hash']) || !password_verify($curPassIn, $me['password_hash'])) throw new Exception('वर्तमान पासवर्ड गलत।'); $verified = true; } if (!$verified) throw new Exception('सत्यापन विफल।'); $dupStmt = $pdo->prepare("SELECT id FROM learners WHERE LOWER(email) = ? AND id <> ? LIMIT 1"); $dupStmt->execute(array($newEmailIn, $lid)); if ($dupStmt->fetch()) throw new Exception('यह ईमेल किसी अन्य खाते में पंजीकृत है।'); $pdo->prepare("UPDATE learners SET mobile_number = ?, email = ? WHERE id = ?")->execute(array($newMobileRaw, $newEmailIn, $lid)); $_SESSION['learner_email'] = $newEmailIn; $portalFlashOk = 'मोबाइल व ईमेल अपडेट हुए।'; }
+        
+        if ($act === 'submit_quiz') { $secId = (int)(isset($_POST['section_id']) ? $_POST['section_id'] : 0); $sStmt = $pdo->prepare("SELECT id, khand_number, track_type, passing_percent FROM sections WHERE id = ? LIMIT 1"); $sStmt->execute(array($secId)); $secRow = $sStmt->fetch(PDO::FETCH_ASSOC); if (!$secRow) throw new Exception('अमान्य खण्ड।'); $kNum = (int)(isset($secRow['khand_number']) ? $secRow['khand_number'] : 1); $trackNow = portalNormalizeTrack(isset($me['selected_track']) ? $me['selected_track'] : 'MARMAGYA'); $lastPassed = (int)(isset($me['last_passed_quiz']) ? $me['last_passed_quiz'] : 0); if ($lastPassed >= $kNum) throw new Exception("खण्ड {$kNum} की परीक्षा पहले ही उत्तीर्ण व लॉक है।"); if ($kNum > 1) { if ($kNum > $effQuiz) throw new Exception("खण्ड {$kNum} लॉक है।"); if (!empty($me['last_quiz_date']) && $lastPassed >= ($kNum - 1)) { $elapsedDays = (time() - strtotime((string)$me['last_quiz_date'])) / 86400; if ($elapsedDays < 5) { $remDays = (int)ceil(5 - $elapsedDays); throw new Exception("परीक्षा ५ दिन लॉक ({$remDays} दिन शेष)।"); } } } $answers = (isset($_POST['ans']) && is_array($_POST['ans'])) ? $_POST['ans'] : array(); $qIds = array(); if (isset($_POST['q_ids']) && is_array($_POST['q_ids'])) { foreach ($_POST['q_ids'] as $qidRaw) { $qidInt = (int)$qidRaw; if ($qidInt > 0 && !in_array($qidInt, $qIds, true)) $qIds[] = $qidInt; } } $qStmt = $pdo->prepare("SELECT id, correct_option FROM objective_questions WHERE section_id = ? AND is_active = 1"); $qStmt->execute(array($secId)); $allSecQ = $qStmt->fetchAll(PDO::FETCH_ASSOC); $qRows = array(); if (!empty($qIds)) { $idSet = array_flip($qIds); foreach ($allSecQ as $itemQ) { if (isset($idSet[(int)$itemQ['id']])) $qRows[] = $itemQ; } } if (empty($qRows)) $qRows = array_slice($allSecQ, 0, 45); $totalQ = count($qRows); if ($totalQ <= 0) throw new Exception('प्रश्न उपलब्ध नहीं।'); $answeredCount = 0; $rightQ = 0; foreach ($qRows as $qr) { $qid = (int)$qr['id']; $given = strtoupper(trim((string)(isset($answers[$qid]) ? $answers[$qid] : ''))); $corr = strtoupper(trim((string)$qr['correct_option'])); if ($given !== '') { $answeredCount++; if ($given === $corr) $rightQ++; } } if ($answeredCount < $totalQ) throw new Exception("सभी {$totalQ} प्रश्नों के उत्तर दें ({$answeredCount}/{$totalQ})।"); $pct = (int)round(($rightQ / $totalQ) * 100); $passReq = max(70, (int)(isset($secRow['passing_percent']) ? $secRow['passing_percent'] : 70)); if ($pct < $passReq) throw new Exception("आपका {$pct}% है, उत्तीर्ण हेतु {$passReq}% आवश्यक। पुनः प्रयास करें।"); $newPassed = max($lastPassed, $kNum); $nextPaath = max((int)(isset($me['unlocked_paath']) ? $me['unlocked_paath'] : 1), min(17, $kNum + 1)); $nextQuiz = max((int)(isset($me['unlocked_quiz']) ? $me['unlocked_quiz'] : 1), min(17, $kNum + 1)); $allowShodh = ($pct >= 90) ? 1 : 0; $pdo->beginTransaction(); if (portalHasColumn($pdo, 'quiz_history', 'learner_id')) $pdo->prepare("INSERT INTO quiz_history (learner_id, khand_number, score, total_questions, grace_applied, final_percent, running_average, earned_title, attempted_at) VALUES (?, ?, ?, ?, 0, ?, 0, '', NOW())")->execute(array($lid, $kNum, $rightQ, $totalQ, $pct)); $newAvg = portalComputeSectionsAverage($pdo, $lid, $pct); $earnedTitle = portalComputeEarnedTitle(max($kNum, $newPassed), $newAvg, $trackNow); $pdo->prepare("UPDATE learners SET last_passed_quiz = ?, last_score = ?, last_quiz_percent = ?, running_average = ?, unlocked_paath = ?, unlocked_quiz = ?, allow_shodh = ?, earned_title = ?, last_quiz_date = NOW() WHERE id = ?")->execute(array($newPassed, $rightQ, $pct, $newAvg, $nextPaath, $nextQuiz, $allowShodh, $earnedTitle, $lid)); if (portalHasColumn($pdo, 'quiz_history', 'learner_id')) $pdo->prepare("UPDATE quiz_history SET running_average = ?, earned_title = ? WHERE learner_id = ? AND khand_number = ?")->execute(array($newAvg, $earnedTitle, $lid, $kNum)); $pdo->commit(); $shodhStatusMsg = ($allowShodh === 1) ? "शोध अनलॉक" : "शोध लॉक (90%+ आवश्यक)"; $portalFlashOk = "उत्तीर्ण! {$rightQ}/{$totalQ} ({$pct}%)। औसत: {$newAvg}% | उपाधि: {$earnedTitle}। {$shodhStatusMsg}; अगला क्विज़ ५ दिन बाद।"; }
+        
+        if ($act === 'submit_shodh') { $modeAction = isset($_POST['shodh_mode']) ? trim((string)$_POST['shodh_mode']) : 'submit_answer'; $topicId = (int)(isset($_POST['topic_id']) ? $_POST['topic_id'] : 0); $tStmt = $pdo->prepare("SELECT t.*, s.khand_number FROM shodh_topics t JOIN sections s ON t.section_id = s.id WHERE t.id = ? LIMIT 1"); $tStmt->execute(array($topicId)); $topic = $tStmt->fetch(PDO::FETCH_ASSOC); if (!$topic) throw new Exception('मान्य शोध विषय चुनें।'); $tKhand = (int)(isset($topic['khand_number']) ? $topic['khand_number'] : 1); $passedMax = (int)(isset($me['last_passed_quiz']) ? $me['last_passed_quiz'] : 0); if ($passedMax < $tKhand) throw new Exception("खण्ड {$tKhand} का शोध लॉक। पहले परीक्षा उत्तीर्ण करें।"); $bestPctStmt = $pdo->prepare("SELECT MAX(final_percent) FROM quiz_history WHERE learner_id = ? AND khand_number = ?"); $bestPctStmt->execute(array($lid, $tKhand)); $bestPct = (int)$bestPctStmt->fetchColumn(); if ($bestPct < 90) throw new Exception("शोध हेतु 90%+ आवश्यक (वर्तमान: {$bestPct}%)।"); $appChk = $pdo->prepare("SELECT id FROM shodh_submissions WHERE learner_id = ? AND khand_number = ? AND UPPER(status) = 'APPROVED' LIMIT 1"); $appChk->execute(array($lid, $tKhand)); if ($appChk->fetch()) throw new Exception("खण्ड {$tKhand} का शोध स्वीकृत हो चुका।"); $latestChk = $pdo->prepare("SELECT * FROM shodh_submissions WHERE learner_id = ? AND khand_number = ? ORDER BY id DESC LIMIT 1"); $latestChk->execute(array($lid, $tKhand)); $latestSub = $latestChk->fetch(PDO::FETCH_ASSOC); $topicCol = portalHasColumn($pdo, 'shodh_submissions', 'shodh_topic_id') ? 'shodh_topic_id' : (portalHasColumn($pdo, 'shodh_submissions', 'topic_id') ? 'topic_id' : ''); $hasStartedCol = portalHasColumn($pdo, 'shodh_submissions', 'started_at'); $hasUpdatedCol = portalHasColumn($pdo, 'shodh_submissions', 'updated_at'); $fullQText = ''; foreach (array('question_text', 'shodh_question', 'prompt_text') as $qColTry) { if (!empty($topic[$qColTry])) { $fullQText = trim((string)$topic[$qColTry]); break; } } $displayTopicLabel = trim((string)($topic['title'] ?? '')); if ($fullQText !== '' && $fullQText !== $displayTopicLabel) $displayTopicLabel = ($displayTopicLabel !== '' ? $displayTopicLabel . ' — ' : '') . $fullQText; if ($modeAction === 'select_question') { if ($latestSub) { $stUp = strtoupper(trim((string)($latestSub['status'] ?? ''))); if ($stUp === 'APPROVED') throw new Exception("शोध स्वीकृत।"); if ($stUp !== 'REJECTED') { $refTime = !empty($latestSub['started_at']) ? strtotime((string)$latestSub['started_at']) : (!empty($latestSub['submitted_at']) ? strtotime((string)$latestSub['submitted_at']) : time()); if ((time() - $refTime) <= (24 * 3600)) throw new Exception("प्रश्न चुना जा चुका। 24 घंटे की सीमा।"); } } $cols = array('learner_id', 'khand_number', 'question_title', 'file_url_1', 'file_url_2', 'status', 'submitted_at'); $vals = array($lid, $tKhand, $displayTopicLabel, '', '', 'PENDING'); if ($topicCol !== '') { $cols[] = $topicCol; $vals[] = $topicId; } if ($hasStartedCol) $cols[] = 'started_at'; $placeholders = array(); foreach ($cols as $cName) { $placeholders[] = ($cName === 'submitted_at' || $cName === 'started_at') ? 'NOW()' : '?'; } $sqlIns = "INSERT INTO shodh_submissions (`" . implode('`, `', $cols) . "`) VALUES (" . implode(', ', $placeholders) . ")"; $bindVals = array(); foreach ($cols as $idxC => $cName) { if ($cName !== 'submitted_at' && $cName !== 'started_at') $bindVals[] = $vals[$idxC]; } $pdo->prepare($sqlIns)->execute($bindVals); $portalFlashOk = "खण्ड {$tKhand} का शोध प्रश्न चुना। 24 घंटे में उत्तर जमा करें।"; } else { if (!$latestSub) throw new Exception("पहले प्रश्न चुनें।"); $stUp = strtoupper(trim((string)($latestSub['status'] ?? ''))); if ($stUp === 'APPROVED') throw new Exception("शोध स्वीकृत।"); if ($stUp === 'REJECTED') throw new Exception("शोध अस्वीकृत। पुनः प्रश्न चुनें।"); $refTime = !empty($latestSub['started_at']) ? strtotime((string)$latestSub['started_at']) : (!empty($latestSub['submitted_at']) ? strtotime((string)$latestSub['submitted_at']) : 0); if ($refTime > 0 && (time() - $refTime) > (24 * 3600)) throw new Exception("24 घंटे पूरे। रीसेट अनुरोध भेजें।"); $url1 = trim((string)(isset($_POST['file_url_1']) ? $_POST['file_url_1'] : '')); $url2 = trim((string)(isset($_POST['file_url_2']) ? $_POST['file_url_2'] : '')); if ($url1 === '' && $url2 === '') throw new Exception('कम से कम एक URL दें।'); $updSql = "UPDATE shodh_submissions SET question_title = ?, file_url_1 = ?, file_url_2 = ?, status = 'PENDING', submitted_at = NOW()" . ($hasUpdatedCol ? ", updated_at = NOW()" : "") . " WHERE id = ? AND learner_id = ?"; $pdo->prepare($updSql)->execute(array($displayTopicLabel, $url1, $url2, (int)$latestSub['id'], $lid)); $portalFlashOk = 'शोध उत्तर जमा हो गया।'; } }
+        
+        if ($act === 'ask_query') { if ((int)(isset($me['allow_jigyasa']) ? $me['allow_jigyasa'] : 1) !== 1) throw new Exception('जिज्ञासा अक्षम।'); $qText = trim((string)(isset($_POST['question_text']) ? $_POST['question_text'] : '')); $defRegQ = isset($me['region_shakha']) ? $me['region_shakha'] : ''; $regIn = trim((string)(isset($_POST['region_shakha']) ? $_POST['region_shakha'] : $defRegQ)); if ($qText === '') throw new Exception('प्रश्न लिखें।'); if ($regIn !== '' && $regIn !== $defRegQ) $pdo->prepare("UPDATE learners SET region_shakha = ? WHERE id = ?")->execute(array($regIn, $lid)); $monthKey = date('Y-m'); if (portalHasColumn($pdo, 'scholarly_queries', 'month_key')) { $chk = $pdo->prepare("SELECT COUNT(*) FROM scholarly_queries WHERE learner_id = ? AND month_key = ?"); $chk->execute(array($lid, $monthKey)); if ((int)$chk->fetchColumn() >= 1) throw new Exception('प्रति मास एक जिज्ञासा।'); $ins = $pdo->prepare("INSERT INTO scholarly_queries (learner_id, month_key, region_shakha, question_text, status, created_at) VALUES (?, ?, ?, ?, 'PENDING', NOW())"); $ins->execute(array($lid, $monthKey, $regIn, $qText)); } else { $ins = $pdo->prepare("INSERT INTO scholarly_queries (learner_id, region_shakha, question_text, status, created_at) VALUES (?, ?, ?, 'PENDING', NOW())"); $ins->execute(array($lid, $regIn, $qText)); } $portalFlashOk = 'जिज्ञासा भेजी गई।'; }
+        
+        if ($act === 'request_reset') { $rTypeRaw = strtoupper(trim((string)(isset($_POST['reset_type']) ? $_POST['reset_type'] : 'QUIZ_RESET_ALL'))); $validTypes = array('QUIZ_RESET_ALL', 'QUIZ_RESET_SINGLE', 'SHODH_RESET', 'SHODH_UNLOCK_24H', 'QUIZ_ATTEMPT', 'SECTION_PROGRESS', 'PASSWORD_RESET'); $rType = in_array($rTypeRaw, $validTypes, true) ? $rTypeRaw : 'QUIZ_RESET_ALL'; $tKhand = trim((string)(isset($_POST['target_khand']) ? $_POST['target_khand'] : 'ALL')); $ins = $pdo->prepare("INSERT INTO reset_requests (learner_id, reset_type, target_khand, status, requested_at) VALUES (?, ?, ?, 'PENDING', NOW())"); $ins->execute(array($lid, $rType, $tKhand)); $portalFlashOk = 'रीसेट अनुरोध भेजा गया।'; }
+    } catch (Exception $e) { if ($pdo->inTransaction()) $pdo->rollBack(); $portalFlashErr = $e->getMessage(); }
+}
+
+$lid = portalCurrentLearnerId(); $learner = null;
+if ($lid > 0) { $st = $pdo->prepare("SELECT * FROM learners WHERE id = ? LIMIT 1"); $st->execute(array($lid)); $learner = $st->fetch(PDO::FETCH_ASSOC); if (!$learner) { $lid = 0; unset($_SESSION['learner_id']); } }
+
+$activeTheme = 'LIGHT';
+if (!empty($_SESSION['kk_theme_mode'])) $activeTheme = portalNormalizeTheme($_SESSION['kk_theme_mode']);
+elseif ($learner && !empty($learner['theme_mode'])) $activeTheme = portalNormalizeTheme($learner['theme_mode']);
+
+$view = isset($_GET['view']) ? $_GET['view'] : ($learner ? 'study' : 'home');
+$allowedViews = array('home', 'study', 'quiz', 'shodh', 'queries', 'contact', 'settings', 'profile', 'videos', 'facts', 'report');
+if (!in_array($view, $allowedViews, true)) $view = $learner ? 'study' : 'home';
+
+$mainSiteLogo = '';
+try { $logoRow = $pdo->query("SELECT setting_value FROM portal_site_settings WHERE setting_key = 'main_site_logo' LIMIT 1")->fetch(PDO::FETCH_ASSOC); if ($logoRow && !empty($logoRow['setting_value'])) $mainSiteLogo = trim((string)$logoRow['setting_value']); } catch (Exception $eLogo) {}
+
+$allSections = $pdo->query("SELECT * FROM sections WHERE is_active = 1 ORDER BY sort_order ASC, khand_number ASC")->fetchAll(PDO::FETCH_ASSOC);
+$activeBanners = $pdo->query("SELECT * FROM notifications_hub WHERE is_active = 1 AND channel = 'BANNER' ORDER BY id DESC LIMIT 3")->fetchAll(PDO::FETCH_ASSOC);
+
+$homeCards = array(
+    array('icon' => '📖', 'title' => 'स्वाध्याय', 'description' => '१६ खण्डों एवं 17वें सर्वोच्च सोपान का क्रमबद्ध शास्त्रीय स्वाध्याय।', 'link_url' => '?view=study', 'link_text' => 'स्वाध्याय खोलें'),
+    array('icon' => '📝', 'title' => 'आत्ममूल्यांकन', 'description' => 'प्रत्येक खण्ड के 45 रैंडम वस्तुनिष्ठ प्रश्नों की ऑनलाइन परीक्षा।', 'link_url' => '?view=quiz', 'link_text' => 'आत्ममूल्यांकन खोलें'),
+    array('icon' => '📜', 'title' => 'शोध', 'description' => 'परीक्षा उत्तीर्ण होने पर 3 प्रश्नों में से 1 चुनकर 24 घंटे में शोध प्रस्तुति।', 'link_url' => '?view=shodh', 'link_text' => 'शोध कक्ष खोलें'),
+    array('icon' => '🪷', 'title' => 'प्रगति', 'description' => 'वर्तमान खण्ड, उत्तीर्ण खण्ड, प्राप्तांक, प्रतिशत, औसत प्रतिशत, सिद्ध शोध।', 'link_url' => '?view=profile', 'link_text' => 'प्रगति देखें'),
+    array('icon' => '📲', 'title' => 'ऐप डाउनलोड', 'description' => 'मोबाइल ऐप पर अध्ययन व सूचनाओं के लिए आधिकारिक Google Play Store लिंक।', 'link_url' => KK_PORTAL_APP_URL, 'link_text' => 'ऐप डाउनलोड करें')
+);
+
+$maxPaath = 1; $maxQuiz = 1; $lastPassedQuiz = 0; $lrnTrack = 'MARMAGYA'; $sections = $allSections;
+if ($learner) {
+    $lrnTrack = portalNormalizeTrack(isset($learner['selected_track']) ? $learner['selected_track'] : 'MARMAGYA');
+    $maxPaath = !empty($learner['admin_override_paath']) ? (int)$learner['admin_override_paath'] : (int)(isset($learner['unlocked_paath']) ? $learner['unlocked_paath'] : 1);
+    $maxQuiz = !empty($learner['admin_override_quiz']) ? (int)$learner['admin_override_quiz'] : (int)(isset($learner['unlocked_quiz']) ? $learner['unlocked_quiz'] : 1);
+    $lastPassedQuiz = (int)(isset($learner['last_passed_quiz']) ? $learner['last_passed_quiz'] : 0);
+    $trackFilteredSections = array();
+    foreach ($allSections as $sRow) { $sTrk = strtoupper(trim((string)(isset($sRow['track_type']) ? $sRow['track_type'] : 'MARMAGYA'))); if ($sTrk === 'SPECIAL_PAGE') $trackFilteredSections[] = $sRow; elseif ($lrnTrack === 'SAMANYA' && $sTrk === 'SAMANYA') $trackFilteredSections[] = $sRow; elseif ($lrnTrack === 'MARMAGYA' && ($sTrk === 'MARMAGYA' || $sTrk === 'KARMKANDI' || $sTrk === '')) $trackFilteredSections[] = $sRow; }
+    if (!empty($trackFilteredSections)) $sections = $trackFilteredSections;
+}
+
+$selectedSectionId = 0;
+if (!empty($sections)) {
+    $lastUnlockedK = 1;
+    foreach ($sections as $sU) { $sKu = (int)$sU['khand_number']; if ($sKu == 1 || $lastPassedQuiz >= ($sKu - 1)) { if ($sKu > $lastUnlockedK) $lastUnlockedK = $sKu; } }
+    foreach ($sections as $sU) { if ((int)$sU['khand_number'] === $lastUnlockedK) { $selectedSectionId = (int)$sU['id']; break; } }
+    if ($selectedSectionId <= 0) $selectedSectionId = (int)$sections[0]['id'];
+}
+
+$selectedSecRow = null;
+if ($learner) {
+    $selectedSectionId = isset($_GET['section_id']) ? (int)$_GET['section_id'] : $selectedSectionId;
+    foreach ($sections as $sItem) { if ((int)$sItem['id'] === $selectedSectionId) { $selectedSecRow = $sItem; break; } }
+    if (!$selectedSecRow && !empty($sections)) { $selectedSecRow = $sections[0]; $selectedSectionId = (int)$selectedSecRow['id']; }
+}
+
+$secKhandNum = ($selectedSecRow && isset($selectedSecRow['khand_number'])) ? (int)$selectedSecRow['khand_number'] : 1;
+$secTrkType = ($selectedSecRow && isset($selectedSecRow['track_type'])) ? strtoupper(trim((string)$selectedSecRow['track_type'])) : 'MARMAGYA';
+$studyLocked = false;
+if ($secKhandNum > 1 && $lastPassedQuiz < ($secKhandNum - 1)) $studyLocked = true;
+
+$chapterRows = array();
+if ($learner && $view === 'study' && !$studyLocked && $selectedSectionId > 0) { try { $artStmt = $pdo->prepare("SELECT * FROM articles WHERE section_id = ? AND is_published = 1 ORDER BY chapter_number ASC, id ASC"); $artStmt->execute(array($selectedSectionId)); $chapterRows = $artStmt->fetchAll(PDO::FETCH_ASSOC); } catch (Exception $e) {} }
+
+$chIdx = isset($_GET['ch']) ? max(0, min(max(0, count($chapterRows) - 1), (int)$_GET['ch'])) : 0;
+$curChapter = isset($chapterRows[$chIdx]) ? $chapterRows[$chIdx] : null;
+
+$autoKnowledgeBase = array();
+try { $kbSecStmt = $pdo->query("SELECT s.id, s.khand_number, s.title AS sec_title, a.title AS art_title, a.content_html FROM sections s LEFT JOIN articles a ON a.section_id = s.id AND a.is_published = 1 WHERE s.is_active = 1 ORDER BY s.khand_number ASC, a.chapter_number ASC, a.id ASC"); foreach ($kbSecStmt->fetchAll(PDO::FETCH_ASSOC) as $kr) { $kNumKb = (int)($kr['khand_number'] ?? 1); $sTitleKb = trim((string)($kr['sec_title'] ?? '')); $aTitleKb = trim((string)($kr['art_title'] ?? '')); $plainTxt = trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode((string)($kr['content_html'] ?? ''), ENT_QUOTES, 'UTF-8')))); if ($plainTxt === '') continue; $snippet = function_exists('mb_substr') ? mb_substr($plainTxt, 0, 420, 'UTF-8') : substr($plainTxt, 0, 420); if ((function_exists('mb_strlen') ? mb_strlen($plainTxt, 'UTF-8') : strlen($plainTxt)) > 420) $snippet .= '...'; $qLabel = $aTitleKb !== '' ? "खण्ड {$kNumKb} ({$sTitleKb}) — {$aTitleKb} का मुख्य सार क्या है?" : "खण्ड {$kNumKb} — {$sTitleKb} में क्या वर्णित है?"; $autoKnowledgeBase[] = array('khand' => $kNumKb, 'sec_title' => $sTitleKb, 'title' => $aTitleKb !== '' ? $aTitleKb : $sTitleKb, 'question' => $qLabel, 'answer' => $snippet, 'full_text' => function_exists('mb_substr') ? mb_substr($plainTxt, 0, 1200, 'UTF-8') : substr($plainTxt, 0, 1200)); } } catch (Exception $eKb) {}
+try { $factKbStmt = $pdo->query("SELECT khand_number, heading, fact_html FROM shastriya_tathya WHERE is_visible = 1 ORDER BY khand_number ASC, item_order ASC LIMIT 60"); foreach ($factKbStmt->fetchAll(PDO::FETCH_ASSOC) as $fk) { $fPlain = trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode((string)($fk['fact_html'] ?? ''), ENT_QUOTES, 'UTF-8')))); if ($fPlain === '') continue; $fHead = trim((string)($fk['heading'] ?? 'शास्त्रीय तथ्य')); $fSnip = function_exists('mb_substr') ? mb_substr($fPlain, 0, 420, 'UTF-8') : substr($fPlain, 0, 420); $autoKnowledgeBase[] = array('khand' => (int)($fk['khand_number'] ?? 1), 'sec_title' => 'शास्त्रीय तथ्य', 'title' => $fHead, 'question' => "शास्त्रीय तथ्य: {$fHead} के विषय में क्या प्रमाण है?", 'answer' => $fSnip, 'full_text' => $fSnip); } } catch (Exception $eFkb) {}
+
+$sideMenuItems = array(array('title' => 'मुख्य पृष्ठ', 'url' => '?view=home'), array('title' => 'स्वाध्याय', 'url' => '?view=study'), array('title' => 'आत्ममूल्यांकन (45 MCQ)', 'url' => '?view=quiz'), array('title' => 'शोध पत्र', 'url' => '?view=shodh'), array('title' => 'यूट्यूब वीडियो', 'url' => '?view=videos'), array('title' => 'शास्त्रीय तथ्य', 'url' => '?view=facts'), array('title' => 'रिपोर्ट', 'url' => '?view=report'), array('title' => 'जिज्ञासा', 'url' => '?view=queries'), array('title' => 'स्वाध्याय तप', 'url' => '?view=profile'), array('title' => 'सेटिंग', 'url' => '?view=settings'), array('title' => 'सम्पर्क', 'url' => '?view=contact'), array('title' => 'ऐप डाउनलोड', 'url' => KK_PORTAL_APP_URL));
+$leftSideBoxes = array(array('title' => 'शास्त्रीय सूचना', 'body' => 'प्रथम खण्ड का पाठ व परीक्षा अनलॉक; उत्तीर्ण होने पर शोध अनलॉक और आगामी खण्ड की परीक्षा 5 दिन लॉक।'));
+$rightSideBoxes = array(array('title' => 'शोध नियम', 'body' => '3 प्रश्नों में से 1 प्रश्न का चयन कर 24 घंटे के भीतर उत्तर प्रस्तुत करना अनिवार्य है।'));
+
+try { $scRow = $pdo->query("SELECT * FROM portal_side_config WHERE id = 1 LIMIT 1")->fetch(PDO::FETCH_ASSOC); if (is_array($scRow)) { if (!empty($scRow['menu_items_json'])) { $decM = json_decode((string)$scRow['menu_items_json'], true); if (is_array($decM) && !empty($decM)) { $sideMenuItems = array(); foreach ($decM as $dm) { if (!is_array($dm)) continue; $dm['title'] = portalNormalizeMenuTitle(isset($dm['title']) ? $dm['title'] : ''); $sideMenuItems[] = $dm; } } } if (!empty($scRow['side_boxes_json'])) { $decSB = json_decode((string)$scRow['side_boxes_json'], true); if (is_array($decSB)) { $tmpL = array(); $tmpR = array(); foreach ($decSB as $sb) { if (!is_array($sb)) continue; $sidePos = isset($sb['side']) ? strtoupper(trim((string)$sb['side'])) : 'LEFT'; if ($sidePos === 'RIGHT') $tmpR[] = $sb; else $tmpL[] = $sb; } if (!empty($tmpL)) $leftSideBoxes = $tmpL; if (!empty($tmpR)) $rightSideBoxes = $tmpR; } } } } catch (Exception $e) {}
+
+$idCardRow = array(); $idExtraBoxes = array(); $myChatQueries = array();
+if ($learner) { try { $cSt = $pdo->prepare("SELECT * FROM learner_id_cards WHERE learner_id = ? LIMIT 1"); $cSt->execute(array((int)$learner['id'])); $cTmp = $cSt->fetch(PDO::FETCH_ASSOC); if (is_array($cTmp)) { $idCardRow = $cTmp; if (!empty($cTmp['extra_boxes_json'])) { $decB = json_decode((string)$cTmp['extra_boxes_json'], true); if (is_array($decB)) $idExtraBoxes = $decB; } } } catch (Exception $e) {} try { $cqSt = $pdo->prepare("SELECT * FROM scholarly_queries WHERE learner_id = ? ORDER BY id DESC LIMIT 15"); $cqSt->execute(array((int)$learner['id'])); $myChatQueries = $cqSt->fetchAll(PDO::FETCH_ASSOC); } catch (Exception $e) {} }
+
+$otpPending = (isset($_SESSION['kk_pwd_otp']) && is_array($_SESSION['kk_pwd_otp']) && !empty($_SESSION['kk_pwd_otp']['otp']) && time() <= (int)$_SESSION['kk_pwd_otp']['expires_at']);
+$contactOtpPending = (isset($_SESSION['kk_contact_otp']) && is_array($_SESSION['kk_contact_otp']) && !empty($_SESSION['kk_contact_otp']['otp']) && time() <= (int)$_SESSION['kk_contact_otp']['expires_at']);
+?>
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="hi" data-theme="<?= h($activeTheme) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>कर्मकाण्ड सीखें</title>
+<title>अध्येता पोर्टल — कर्मकाण्ड सीखें</title>
 <style>
-  :root {
-    --bg: #f7f3ea; --card: #ffffff; --soft: #fffdf8; --alt: #fbf5e8;
-    --ink: #222222; --muted: #555555; --line: #e2d8c5;
-    --accent: #6e1414; --btn: #8b0000; --gold: #ffd97d;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); padding-bottom: 70px; }
-  header { background: linear-gradient(90deg, #4a0e0e, #731414); color: #fff; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; position: sticky; top: 0; z-index: 80; }
-  .brand-pill { background: linear-gradient(135deg, #fffdf6, #ffe8a3); color: #4a0e0e; border: 2px solid #c59b27; border-radius: 10px; padding: 4px 9px; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; gap: 5px; }
-  .hdr-acts { display: flex; gap: 6px; align-items: center; }
-  .hdr-btn { background: rgba(255,255,255,.14); border: 1px solid rgba(255,217,125,.4); color: #ffd97d; border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 700; cursor: pointer; position: relative; }
-  .hdr-btn .badge { position: absolute; top: -6px; right: -6px; background: #ffd97d; color: #4a0e0e; border-radius: 10px; font-size: 10px; padding: 1px 5px; font-weight: 800; }
-  .wrap { max-width: 720px; margin: 10px auto; padding: 0 10px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 13px; margin-bottom: 11px; box-shadow: 0 3px 10px rgba(0,0,0,.04); }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; }
-  .shortcut-btn { background: var(--soft); border: 1px solid var(--line); border-top: 3px solid var(--btn); border-radius: 10px; padding: 11px; text-align: left; cursor: pointer; font-weight: 700; color: var(--accent); font-size: 13.5px; width: 100%; }
-  .shortcut-btn:hover { background: var(--alt); }
-  input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; margin-bottom: 9px; background: #fff; color: var(--ink); font-family: inherit; }
-  textarea { min-height: 80px; resize: vertical; }
-  button.act-btn { background: var(--btn); color: #fff; border: none; padding: 9px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; }
-  button.act-btn:disabled { opacity: .45; cursor: not-allowed; }
-  button.act-btn.sec { background: #5a524a; }
-  .msg-box { padding: 10px 12px; border-radius: 6px; margin-bottom: 11px; font-size: 13.5px; }
-  .msg-ok { background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
-  .msg-err { background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; }
-  .msg-info { background: var(--alt); color: var(--ink); border: 1px solid #d4af37; }
-  .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; background: #4a0e0e; border-top: 2px solid #c59b27; display: grid; grid-template-columns: repeat(5, 1fr); z-index: 90; }
-  .bottom-nav button { background: none; border: none; color: #fff; padding: 8px 2px; font-size: 11px; font-weight: 700; cursor: pointer; }
-  .bottom-nav button.on { background: #ffd97d; color: #4a0e0e; }
-  .opt-box { display: block; border: 1px solid var(--line); border-radius: 6px; padding: 9px; margin-bottom: 6px; background: var(--soft); cursor: pointer; text-align: left; width: 100%; font-size: 13.5px; }
-  .opt-box.ok-ans { background: #e8f5e9; border-color: #2e7d32; color: #1b5e20; font-weight: 700; }
-  .opt-box.bad-ans { background: #ffebee; border-color: #c62828; color: #b71c1c; font-weight: 700; }
-  .opt-box.locked-opt { cursor: default; }
-  .notif-list { max-height: 240px; overflow: auto; background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 10px; }
-  .notif-item { padding: 7px 8px; border-bottom: 1px dashed var(--line); font-size: 13px; }
-  .hidden { display: none !important; }
+:root { --bg-page: #f7f3ea; --bg-card: #ffffff; --bg-soft: #fffdf8; --bg-alt: #fbf5e8; --text-main: #222222; --text-muted: #555555; --border-color: #e2d8c5; --accent: #6e1414; --btn-bg: #8b0000; --btn-hover: #680000; --input-bg: #ffffff; }
+html[data-theme="DARK"] { --bg-page: #141210; --bg-card: #1e1b18; --bg-soft: #24201c; --bg-alt: #2b2621; --text-main: #efe8dc; --text-muted: #c2b6a3; --border-color: #3d352d; --accent: #ffb86c; --btn-bg: #9e1b1b; --btn-hover: #7a1212; --input-bg: #171412; }
+@media (prefers-color-scheme: dark) { html[data-theme="AUTO"] { --bg-page: #141210; --bg-card: #1e1b18; --bg-soft: #24201c; --bg-alt: #2b2621; --text-main: #efe8dc; --text-muted: #c2b6a3; --border-color: #3d352d; --accent: #ffb86c; --btn-bg: #9e1b1b; --btn-hover: #7a1212; --input-bg: #171412; } }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg-page); color: var(--text-main); transition: background 0.2s ease, color 0.2s ease; }
+header { background: linear-gradient(90deg, #4a0e0e 0%, #681212 100%); color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.16); }
+header h1 { margin: 0; font-size: 18px; color: #ffd97d; display: flex; align-items: center; gap: 8px; }
+.nav-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+.nav-pills a { color: #fff; text-decoration: none; padding: 7px 12px; border-radius: 6px; font-size: 13.5px; background: rgba(255,255,255,0.12); display: inline-flex; align-items: center; gap: 5px; transition: all 0.18s ease; }
+.nav-pills a.active, .nav-pills a:hover { background: #ffd97d; color: #4a0e0e; font-weight: 700; }
+.kk-logo-badge { display: inline-flex; align-items: center; gap: 5px; background: linear-gradient(135deg, #fffdf6 0%, #ffe8a3 100%); color: #4a0e0e; border: 2px solid #c59b27; border-radius: 10px; padding: 4px 10px; font-weight: 800; font-size: 13px; line-height: 1.1; box-shadow: 0 3px 8px rgba(0,0,0,0.22); white-space: nowrap; }
+.kk-logo-badge .kk-om { color: #b71c1c; font-size: 15px; }
+.kk-logo-badge .kk-kalash { font-size: 15px; }
+.top-theme-strip { max-width: 1360px; margin: 12px auto 0; padding: 0 14px; }
+.top-theme-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.top-theme-box form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.top-theme-box select { width: auto; margin-bottom: 0; padding: 6px 10px; font-size: 13px; }
+.top-theme-box button { padding: 6px 12px; font-size: 13px; }
+.field-hint { font-size: 12px; color: var(--text-muted); margin: -6px 0 12px; line-height: 1.4; }
+.portal-shell { max-width: 1360px; margin: 14px auto 18px; padding: 0 14px; display: grid; grid-template-columns: 255px minmax(0, 1fr) 275px; gap: 18px; align-items: start; }
+@media (max-width: 1020px) { .portal-shell { grid-template-columns: 1fr; } }
+.side-panel { display: flex; flex-direction: column; gap: 14px; }
+.side-menu-box { background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-alt) 100%); border: 1px solid var(--border-color); border-top: 4px solid #8b0000; border-radius: 12px; padding: 14px; box-shadow: 0 8px 20px rgba(74, 14, 14, 0.09); }
+.side-menu-box h4 { margin: 0 0 10px; color: var(--accent); font-size: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 7px; display: flex; align-items: center; gap: 6px; }
+.side-menu-box a { display: flex; align-items: center; gap: 9px; padding: 8px 11px; color: var(--text-main); text-decoration: none; border-radius: 8px; font-size: 13.5px; font-weight: 600; margin-bottom: 5px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 2px 5px rgba(0,0,0,0.04); transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, color 0.16s ease; }
+.side-menu-box a:hover, .side-menu-box a.active-side { background: linear-gradient(90deg, #6e1414 0%, #8b0000 100%); color: #ffd97d; border-color: #c59b27; transform: translateY(-2px); box-shadow: 0 5px 12px rgba(139, 0, 0, 0.22); }
+.side-ico { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.side-info-box { background: var(--bg-soft); border: 1px solid var(--border-color); border-top: 3px solid var(--btn-bg); border-radius: 10px; padding: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.04); }
+.side-info-box h4 { margin: 0 0 6px; color: var(--accent); font-size: 14px; }
+.side-info-box p { margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+.card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 18px; margin-bottom: 18px; box-shadow: 0 4px 14px rgba(0,0,0,0.04); }
+.card h2, .card h3 { margin: 0 0 12px; color: var(--accent); }
+.ok { background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; padding: 11px 14px; border-radius: 6px; margin-bottom: 14px; }
+.err { background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 11px 14px; border-radius: 6px; margin-bottom: 14px; }
+.banner { background: var(--bg-alt); border: 1px solid #d4af37; color: var(--text-main); padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 14px; overflow: hidden; white-space: nowrap; position: relative; }
+.banner-track { display: inline-block; will-change: transform; }
+@keyframes kkScrollLeft { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+@keyframes kkScrollRight { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.banner-anim-left { animation-name: kkScrollLeft; animation-timing-function: linear; animation-iteration-count: infinite; }
+.banner-anim-right { animation-name: kkScrollRight; animation-timing-function: linear; animation-iteration-count: infinite; }
+.banner:hover .banner-track { animation-play-state: paused; }
+label { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 5px; }
+input[type="text"], input[type="email"], input[type="password"], input[type="tel"], select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; margin-bottom: 12px; font-family: inherit; background: var(--input-bg); color: var(--text-main); }
+textarea { min-height: 95px; }
+button, .btn-link { background: var(--btn-bg); color: #fff; border: none; padding: 9px 16px; border-radius: 6px; font-size: 14px; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-block; transition: all 0.18s ease; }
+button:hover:not(:disabled), .btn-link:hover { background: var(--btn-hover); }
+button:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.45); }
+button.sec-btn, .btn-link.sec-btn { background: #5a524a; }
+button.next-hi-btn { background: linear-gradient(90deg, #b8860b 0%, #d4af37 100%); color: #2b0909; font-weight: 800; box-shadow: 0 3px 10px rgba(212, 175, 55, 0.35); border: 1px solid #8b6508; }
+button.next-hi-btn:hover:not(:disabled) { background: linear-gradient(90deg, #caa01e 0%, #e5c158 100%); }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.three-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.article-box { border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; margin-top: 14px; background: var(--bg-soft); }
+.article-box img { max-width: 100%; height: auto; border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+th, td { border: 1px solid var(--border-color); padding: 9px 10px; text-align: left; font-size: 13.5px; }
+th { background: var(--bg-alt); color: var(--accent); }
+.stats-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; font-size: 13px; }
+.chip { background: var(--bg-alt); border: 1px solid var(--border-color); padding: 5px 11px; border-radius: 20px; }
+.home-hero { background: linear-gradient(135deg, #4a0e0e 0%, #7d1616 100%); color: #fff; border-radius: 12px; padding: 22px; margin-bottom: 16px; box-shadow: 0 6px 18px rgba(74, 14, 14, 0.18); }
+.home-hero h2 { color: #ffd97d; margin: 0 0 8px; font-size: 21px; }
+.home-box { background: var(--bg-soft); border: 1px solid var(--border-color); border-top: 4px solid var(--btn-bg); border-radius: 10px; padding: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.04); transition: transform 0.16s ease; }
+.home-box:hover { transform: translateY(-2px); }
+.home-box h4 { margin: 0 0 6px; color: var(--accent); font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.home-box p { margin: 0 0 10px; font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+.quiz-nav-bar { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.quiz-nav-center { text-align: center; }
+.quiz-nav-right { text-align: right; }
+.tap-card { background: linear-gradient(160deg, var(--bg-card) 0%, var(--bg-alt) 100%); border: 2px solid #c59b27; border-radius: 14px; padding: 20px; margin-bottom: 18px; box-shadow: 0 10px 26px rgba(74, 14, 14, 0.12); }
+.tap-header { background: linear-gradient(135deg, #4a0e0e 0%, #7d1616 100%); color: #fff; border-radius: 12px; padding: 16px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 16px; border-bottom: 3px solid #ffd97d; }
+.tap-brand-badge { width: 66px; height: 66px; border-radius: 14px; background: #fffdf8; border: 2px solid #ffd97d; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.22); }
+.tap-brand-badge img { width: 100%; height: 100%; object-fit: cover; }
+.tap-title-pill { background: linear-gradient(90deg, #ffd97d 0%, #f4c44e 100%); color: #4a0e0e; padding: 8px 15px; border-radius: 24px; font-size: 13.5px; font-weight: 800; box-shadow: 0 3px 8px rgba(0,0,0,0.2); }
+.tap-body-split { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 16px; align-items: start; margin-bottom: 16px; }
+@media (max-width: 780px) { .tap-body-split { grid-template-columns: 1fr; } }
+.tap-photo-panel { background: var(--bg-card); border: 2px solid #c59b27; border-radius: 12px; padding: 12px; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.06); }
+.tap-photo-large { width: 170px; height: 195px; border-radius: 10px; object-fit: cover; border: 3px solid #8b0000; display: block; margin: 0 auto 8px; }
+.tap-photo-fallback { width: 170px; height: 195px; border-radius: 10px; background: linear-gradient(135deg, #6e1414, #a02222); color: #ffd97d; display: flex; align-items: center; justify-content: center; font-size: 56px; font-weight: 800; margin: 0 auto 8px; border: 3px solid #c59b27; }
+.cert-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.cert-item { background: var(--bg-card); border: 1px solid var(--border-color); border-left: 4px solid #8b0000; border-radius: 8px; padding: 10px 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+.cert-item small { display: block; color: var(--text-muted); font-size: 12px; margin-bottom: 3px; }
+.cert-item strong { color: var(--accent); font-size: 15px; }
+.three-graphs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.graph-card { background: var(--bg-card); border: 1px solid var(--border-color); border-top: 3px solid #c59b27; border-radius: 10px; padding: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.04); }
+.graph-card h4 { margin: 0 0 10px; color: var(--accent); font-size: 14px; }
+.prog-row { margin-bottom: 10px; }
+.prog-row:last-child { margin-bottom: 0; }
+.prog-label { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+.prog-track { width: 100%; height: 11px; background: var(--bg-alt); border-radius: 99px; overflow: hidden; border: 1px solid var(--border-color); }
+.prog-fill { height: 100%; background: linear-gradient(90deg, #8b0000, #d4af37); transition: width 0.35s ease; }
+.prog-fill.green { background: linear-gradient(90deg, #1b5e20, #4caf50); }
+.prog-fill.amber { background: linear-gradient(90deg, #b8860b, #f4c44e); }
+.goal-box { background: var(--bg-alt); border: 1px solid #d4af37; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px; }
+.cert-note { background: var(--bg-card); border-left: 4px solid var(--btn-bg); padding: 10px 12px; border-radius: 6px; font-size: 13.5px; border: 1px solid var(--border-color); }
+.quiz-hud { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; background: var(--bg-alt); border: 1px solid var(--border-color); padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
+.quiz-hud-left { display: flex; flex-wrap: wrap; gap: 14px; }
+.quiz-hud-pct { background: #4a0e0e; color: #ffd97d; padding: 4px 11px; border-radius: 20px; font-weight: 800; font-size: 13.5px; }
+.opt-box { display: block; border: 1px solid var(--border-color); border-radius: 6px; padding: 9px 11px; margin-bottom: 7px; cursor: pointer; background: var(--bg-soft); }
+.opt-box.locked-opt { cursor: default; }
+.opt-box.ok-ans { background: #e8f5e9; border-color: #2e7d32; color: #1b5e20; font-weight: 700; }
+.opt-box.bad-ans { background: #ffebee; border-color: #c62828; color: #b71c1c; font-weight: 700; }
+.chat-q { background: var(--bg-alt); border-left: 4px solid var(--btn-bg); padding: 10px 12px; border-radius: 6px; margin-top: 10px; }
+.chat-a { background: #eef7ef; border-left: 4px solid #2e7d32; color: #1b5e20; padding: 10px 12px; border-radius: 6px; margin-top: 8px; }
+.vid-frame { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px; margin-bottom: 10px; background: #000; }
+.vid-frame iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+.auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.auth-tab { background: var(--bg-alt); border: 2px solid var(--border-color); color: var(--text-main); padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.18s ease; }
+.auth-tab:hover { background: var(--bg-soft); border-color: var(--accent); }
+.auth-tab.active { background: var(--btn-bg); color: #fff; border-color: var(--btn-bg); }
+.auth-box { display: none; }
+.auth-box.active { display: block; }
+.auth-box h3 { margin: 0 0 12px; color: var(--accent); font-size: 18px; }
+.auth-info { background: var(--bg-soft); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 14px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
 </style>
 </head>
 <body>
-
 <header>
-  <span class="brand-pill">🪔 ॐ कर्मकाण्ड सीखें</span>
-  <div class="hdr-acts" id="kk-hdr-acts" style="display:none;">
-    <button class="hdr-btn" onclick="kkOpenTab('settings')">🪷 प्रोफ़ाइल</button>
-    <button class="hdr-btn" onclick="kkToggleNotif()">🔔<span class="badge" id="kk-bell-badge" style="display:none;">0</span></button>
-    <button class="hdr-btn" onclick="kkAppLogout()">🚪</button>
-  </div>
+<h1>
+<?php if ($mainSiteLogo !== ''): ?>
+<img src="<?= h($mainSiteLogo) ?>" alt="कर्मकाण्ड सीखें" style="width:30px;height:30px;border-radius:6px;object-fit:cover;border:1px solid #ffd97d;">
+<?php else: ?>
+<span class="kk-logo-badge"><span class="kk-kalash">🪔</span><span class="kk-om">ॐ</span><span>कर्मकाण्ड सीखें</span></span>
+<?php endif; ?>
+<span>अध्येता पोर्टल</span>
+</h1>
+<div class="nav-pills">
+<a href="?view=home" class="<?= $view==='home'?'active':'' ?>">🏛️ मुख्य पृष्ठ</a>
+<?php if ($learner): ?>
+<a href="?view=study" class="<?= $view==='study'?'active':'' ?>">📖 स्वाध्याय</a>
+<a href="?view=quiz" class="<?= $view==='quiz'?'active':'' ?>">📝 आत्ममूल्यांकन</a>
+<a href="?view=shodh" class="<?= $view==='shodh'?'active':'' ?>">📜 शोध पत्र</a>
+<a href="?view=videos" class="<?= $view==='videos'?'active':'' ?>">🎬 यूट्यूब वीडियो</a>
+<a href="?view=facts" class="<?= $view==='facts'?'active':'' ?>">🪔 शास्त्रीय तथ्य</a>
+<a href="?view=report" class="<?= $view==='report'?'active':'' ?>">📊 रिपोर्ट</a>
+<a href="?view=queries" class="<?= $view==='queries'?'active':'' ?>">💬 जिज्ञासा</a>
+<a href="?view=profile" class="<?= $view==='profile'?'active':'' ?>">🪷 स्वाध्याय तप</a>
+<a href="?view=settings" class="<?= $view==='settings'?'active':'' ?>">⚙️ सेटिंग</a>
+<a href="?view=contact" class="<?= $view==='contact'?'active':'' ?>">📞 सम्पर्क</a>
+<a href="?action=logout">🚪 लॉगआउट</a>
+<?php else: ?>
+<a href="?view=home#auth-login" class="<?= $view==='home'?'active':'' ?>">🔑 लॉगिन</a>
+<a href="?view=home#auth-register">✍️ पंजीकरण</a>
+<a href="?view=contact" class="<?= $view==='contact'?'active':'' ?>">📞 सम्पर्क</a>
+<a href="<?= h(KK_PORTAL_APP_URL) ?>" target="_blank" rel="noopener">📲 ऐप डाउनलोड</a>
+<?php endif; ?>
+</div>
 </header>
 
-<div class="wrap">
-  <div id="kk-notif-panel" class="notif-list hidden"></div>
-  <div id="kk-banner-bar" class="msg-box msg-info hidden"></div>
-  <div id="kk-status-msg" class="msg-box hidden"></div>
-
-  <!-- LOGIN -->
-  <div id="kk-login-card" class="card">
-    <h3 style="margin:0 0 10px;color:var(--accent);">🔑 अध्येता प्रवेश</h3>
-    <label>ईमेल</label><input type="email" id="kk-inp-email" placeholder="पंजीकृत ईमेल">
-    <label>पासवर्ड</label><input type="password" id="kk-inp-pass" placeholder="पासवर्ड">
-    <button type="button" class="act-btn" onclick="kkAppLogin()">लॉगिन करें</button>
-  </div>
-
-  <!-- HOME -->
-  <div id="kk-view-home" class="card hidden">
-    <h3 style="margin:0 0 10px;color:var(--accent);">🏛️ मुख्य शॉर्टकट</h3>
-    <div class="grid-2">
-      <button class="shortcut-btn" onclick="kkOpenTab('study')">📖 स्वाध्याय</button>
-      <button class="shortcut-btn" onclick="kkOpenTab('quiz')">📝 आत्ममूल्यांकन</button>
-      <button class="shortcut-btn" onclick="kkOpenTab('shodh')">📜 शोध</button>
-      <button class="shortcut-btn" onclick="kkOpenTab('progress')">🪷 प्रगति</button>
-      <button class="shortcut-btn" onclick="kkOpenTab('queries')">💬 जिज्ञासा</button>
-      <button class="shortcut-btn" onclick="kkOpenAppStore()">📲 ऐप डाउनलोड</button>
-    </div>
-  </div>
-
-  <!-- STUDY -->
-  <div id="kk-view-study" class="card hidden">
-    <h3 style="margin:0 0 10px;color:var(--accent);">📖 स्वाध्याय</h3>
-    <select id="kk-study-sec-sel" onchange="kkRenderStudy()"></select>
-    <div id="kk-study-body" style="padding:10px;background:var(--soft);border:1px solid var(--line);border-radius:8px;"></div>
-  </div>
-
-  <!-- QUIZ -->
-  <div id="kk-view-quiz" class="card hidden">
-    <h3 style="margin:0 0 10px;color:var(--accent);">📝 आत्ममूल्यांकन</h3>
-    <select id="kk-quiz-sec-sel" onchange="kkInitQuiz()"></select>
-    <div id="kk-quiz-lock" class="msg-box msg-err hidden"></div>
-    <div id="kk-quiz-hud" style="display:flex;justify-content:space-between;background:var(--alt);padding:8px;border-radius:6px;margin-bottom:9px;font-size:13px;font-weight:700;">
-      <span>प्रश्न: <b id="kk-q-num">0/0</b></span>
-      <span>सही: <b id="kk-q-ok">0</b></span>
-      <span>प्रतिशत: <b id="kk-q-pct">0%</b></span>
-    </div>
-    <div id="kk-quiz-box"></div>
-    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:10px;">
-      <button class="act-btn" id="kk-q-next-btn" onclick="kkQuizNext()" disabled>अगला →</button>
-      <button class="act-btn" id="kk-q-sub-btn" onclick="kkQuizSubmit()" disabled>परिणाम जमा करें</button>
-    </div>
-  </div>
-
-  <!-- SHODH -->
-  <div id="kk-view-shodh" class="card hidden">
-    <h3 style="margin:0 0 10px;color:var(--accent);">📜 शोध</h3>
-    <select id="kk-shodh-sec-sel" onchange="kkPopulateShodh()"></select>
-    <div id="kk-shodh-lock" class="msg-box msg-err hidden"></div>
-    <select id="kk-shodh-topic-sel" onchange="kkRenderShodhTopic()"></select>
-    <div id="kk-shodh-q-detail" style="padding:10px;background:var(--soft);border:1px solid var(--line);border-radius:8px;margin-bottom:9px;"></div>
-    <input type="text" id="kk-shodh-url1" placeholder="शोध लिंक / URL">
-    <div style="display:flex;flex-wrap:wrap;gap:8px;">
-      <button class="act-btn" id="kk-shodh-sel-btn" onclick="kkShodhAction('select_question')">चयनित प्रश्न सबमिट करें</button>
-      <button class="act-btn" id="kk-shodh-ans-btn" onclick="kkShodhAction('submit_answer')" disabled>शोध उत्तर जमा करें</button>
-    </div>
-  </div>
-
-  <!-- PROGRESS -->
-  <div id="kk-view-progress" class="card hidden">
-    <h3 style="margin:0 0 10px;color:var(--accent);">🪷 प्रगति</h3>
-    <div id="kk-progress-stats" class="grid-2"></div>
-  </div>
-
-  <!-- QUERIES -->
-  <div id="kk-view-queries" class="card hidden">
-    <h3 style="margin:0 0 10px;color:var(--accent);">💬 जिज्ञासा</h3>
-    <textarea id="kk-query-text" placeholder="अपना शास्त्रीय प्रश्न लिखें..."></textarea>
-    <button class="act-btn" onclick="kkSendQuery()">जिज्ञासा भेजें</button>
-    <div id="kk-my-queries" style="margin-top:14px;"></div>
-  </div>
-
-  <!-- SETTINGS -->
-  <div id="kk-view-settings" class="card hidden">
-    <h3 style="margin:0 0 10px;color:var(--accent);">⚙️ सेटिंग / प्रोफ़ाइल</h3>
-    <label>नाम</label><input type="text" id="kk-set-name">
-    <label>अध्ययन मार्ग</label>
-    <select id="kk-set-track">
-      <option value="MARMAGYA">कर्मकाण्ड मर्मज्ञ मार्ग</option>
-      <option value="SAMANYA">कर्मकाण्ड सामान्य ज्ञान मार्ग</option>
-    </select>
-    <label>थीम</label>
-    <select id="kk-set-theme">
-      <option value="LIGHT">लाइट</option>
-      <option value="DARK">डार्क</option>
-      <option value="AUTO">ऑटो (सिस्टम)</option>
-    </select>
-    <button class="act-btn" onclick="kkSaveSettings()">सहेजें</button>
-    <hr style="margin:12px 0;border:none;border-top:1px solid var(--line);">
-    <button class="act-btn sec" onclick="kkRequestReset('SHODH_UNLOCK_24H')">शोध रीसेट अनुरोध</button>
-    <button class="act-btn sec" onclick="kkAppLogout()" style="margin-left:8px;">🚪 लॉगआउट</button>
-    <p style="font-size:12px;color:var(--muted);margin-top:10px;">पासवर्ड/ईमेल बदलने हेतु वेब पोर्टल खोलें।</p>
-  </div>
+<div class="top-theme-strip">
+<div class="top-theme-box">
+<span style="font-size:13.5px;font-weight:700;color:var(--accent);">पोर्टल थीम: <b id="kk-theme-badge"><?= h($activeTheme) ?></b></span>
+<form method="post" id="kk-theme-form">
+<input type="hidden" name="act" value="set_top_theme">
+<input type="hidden" name="ret_view" value="<?= h($view) ?>">
+<input type="hidden" name="ret_section_id" value="<?= (int)$selectedSectionId ?>">
+<select name="top_theme_mode" id="kk-theme-select" aria-label="थीम चुनें" onchange="kkApplyLiveTheme(this.value)">
+<option value="LIGHT" <?= $activeTheme==='LIGHT'?'selected':'' ?>>लाइट मोड (LIGHT)</option>
+<option value="DARK" <?= $activeTheme==='DARK'?'selected':'' ?>>डार्क मोड (DARK)</option>
+<option value="AUTO" <?= $activeTheme==='AUTO'?'selected':'' ?>>ऑटो (सिस्टम अनुसार AUTO)</option>
+</select>
+<button type="submit">थीम लागू करें</button>
+</form>
+</div>
 </div>
 
-<nav class="bottom-nav" id="kk-bottom-nav" style="display:none;">
-  <button id="kk-nav-home" class="on" onclick="kkOpenTab('home')">🏛️ होम</button>
-  <button id="kk-nav-study" onclick="kkOpenTab('study')">📖 स्वाध्याय</button>
-  <button id="kk-nav-quiz" onclick="kkOpenTab('quiz')">📝 मूल्यांकन</button>
-  <button id="kk-nav-queries" onclick="kkOpenTab('queries')">💬 जिज्ञासा</button>
-  <button id="kk-nav-settings" onclick="kkOpenTab('settings')">⚙️ सेटिंग</button>
-</nav>
+<div class="portal-shell">
+<aside class="side-panel">
+<?php if ($learner && $view === 'study' && !empty($chapterRows)): ?>
+<div class="side-menu-box">
+<h4>📚 खण्ड <?= (int)$secKhandNum ?> के अध्याय</h4>
+<?php foreach ($chapterRows as $cIdx => $cItem): ?>
+<?php $isCurCh = ((int)$cIdx === (int)$chIdx); ?>
+<a href="?view=study&section_id=<?= (int)$selectedSectionId ?>&ch=<?= (int)$cIdx ?>" class="<?= $isCurCh ? 'active-side' : '' ?>">
+<span class="side-ico">📄</span>
+<span>अध्याय <?= (int)($cIdx + 1) ?>: <?= h(isset($cItem['title']) ? $cItem['title'] : '') ?></span>
+</a>
+<?php endforeach; ?>
+</div>
+<?php endif; ?>
+<div class="side-menu-box">
+<h4>🧭 साइड मेनू</h4>
+<?php foreach ($sideMenuItems as $mItem): ?>
+<?php $mTitle = portalNormalizeMenuTitle(isset($mItem['title']) ? (string)$mItem['title'] : ''); $mUrl = isset($mItem['url']) ? (string)$mItem['url'] : '#'; $isExt = (strpos($mUrl, 'http') === 0); $mIco = portalSideIcon($mUrl, $mTitle); $isActSide = (!$isExt && strpos($mUrl, 'view=' . $view) !== false); ?>
+<a href="<?= h($mUrl) ?>" class="<?= $isActSide ? 'active-side' : '' ?>" <?= $isExt ? 'target="_blank" rel="noopener"' : '' ?>>
+<span class="side-ico"><?= $mIco ?></span>
+<span><?= h($mTitle) ?></span>
+</a>
+<?php endforeach; ?>
+</div>
+<?php foreach ($leftSideBoxes as $lb): ?>
+<div class="side-info-box">
+<h4><?= h(isset($lb['title']) ? $lb['title'] : 'सूचना') ?></h4>
+<p><?= nl2br(h(isset($lb['body']) ? $lb['body'] : '')) ?></p>
+</div>
+<?php endforeach; ?>
+</aside>
+
+<main>
+<div id="kk-top-banners">
+<?php foreach ($activeBanners as $b): ?>
+<?php $spdRaw = isset($b['marquee_speed']) ? strtoupper(trim((string)$b['marquee_speed'])) : 'NORMAL'; $durSec = ($spdRaw === 'SLOW') ? 28 : (($spdRaw === 'FAST') ? 10 : 18); $dirRaw = isset($b['marquee_dir']) ? strtoupper(trim((string)$b['marquee_dir'])) : 'LEFT'; $animCls = ($dirRaw === 'RIGHT') ? 'banner-anim-right' : 'banner-anim-left'; ?>
+<div class="banner">
+<div class="banner-track <?= h($animCls) ?>" style="animation-duration: <?= (int)$durSec ?>s;">
+<b><?= h(isset($b['title']) ? $b['title'] : '') ?></b>
+<?php if (!empty($b['message'])): ?> — <?= h($b['message']) ?><?php endif; ?>
+<?php if (!empty($b['action_url'])): ?>
+<a href="<?= h($b['action_url']) ?>" style="margin-left:8px;color:#8b0000;font-weight:700;"><?= h(!empty($b['btn_text']) ? $b['btn_text'] : 'देखें') ?> →</a>
+<?php endif; ?>
+</div>
+</div>
+<?php endforeach; ?>
+</div>
+
+<?php if ($portalFlashOk !== ''): ?><div class="ok"><?= h($portalFlashOk) ?></div><?php endif; ?>
+<?php if ($portalFlashErr !== ''): ?><div class="err"><?= h($portalFlashErr) ?></div><?php endif; ?>
+
+<?php if ($view === 'home'): ?>
+<div class="home-hero">
+<h2>कर्मकाण्ड सीखें — शास्त्रीय अध्ययन, परीक्षा एवं शोध</h2>
+<p style="margin:0 0 14px;line-height:1.55;">१६ खण्डों एवं 17वें सर्वोच्च सोपान की रूपरेखा पर आधारित सोपानबद्ध स्वाध्याय, 45 रैंडम प्रश्नों की परीक्षा और शोध अभ्यास मंच।</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px;">
+<?php if (!$learner): ?>
+<a href="#auth-login" class="btn-link" style="background:#ffd97d;color:#4a0e0e;">🔑 लॉगिन करें →</a>
+<a href="#auth-register" class="btn-link" style="background:#fff;color:#4a0e0e;">✍️ नया पंजीकरण</a>
+<?php else: ?>
+<a href="?view=study" class="btn-link" style="background:#ffd97d;color:#4a0e0e;">📖 स्वाध्याय शुरू करें →</a>
+<?php endif; ?>
+<a href="<?= h(KK_PORTAL_APP_URL) ?>" target="_blank" rel="noopener" class="btn-link" style="background:rgba(255,255,255,0.18);border:1px solid #ffd97d;">📲 ऐप डाउनलोड करें</a>
+</div>
+</div>
+
+<?php if (!$learner): ?>
+<div class="card" id="auth-section">
+<h3>🔐 अध्येता प्रवेश कक्ष</h3>
+<div class="auth-info">
+<b>नए अध्येता:</b> कृपया पहले <b>पंजीकरण</b> करें। पंजीकरण के बाद आपका खाता सक्रिय हो जाएगा और आप लॉगिन कर सकते हैं।<br>
+<b>पुराने अध्येता:</b> यदि आपका खाता पहले से है, तो सीधे <b>लॉगिन</b> करें। पासवर्ड भूल गए हैं तो <b>OTP रीसेट</b> का उपयोग करें।
+</div>
+<div class="auth-tabs">
+<button type="button" class="auth-tab active" onclick="kkSwitchAuth('login')">🔑 लॉगिन</button>
+<button type="button" class="auth-tab" onclick="kkSwitchAuth('register')">✍️ नया पंजीकरण</button>
+<button type="button" class="auth-tab" onclick="kkSwitchAuth('otp')">🔐 पासवर्ड रीसेट (OTP)</button>
+</div>
+
+<div id="auth-login" class="auth-box active">
+<h3>🔑 अध्येता लॉगिन</h3>
+<form method="post">
+<input type="hidden" name="act" value="learner_login">
+<label>ईमेल</label><input type="email" name="email" required placeholder="पंजीकृत ईमेल लिखें">
+<label>पासवर्ड</label><input type="password" name="password" required placeholder="पासवर्ड लिखें">
+<button type="submit">लॉगिन करें</button>
+</form>
+<div style="margin-top:12px;font-size:13px;color:var(--text-muted);">
+पासवर्ड भूल गए? <a href="#auth-otp" onclick="kkSwitchAuth('otp')" style="color:var(--accent);font-weight:700;">OTP से रीसेट करें</a> | 
+नया खाता चाहिए? <a href="#auth-register" onclick="kkSwitchAuth('register')" style="color:var(--accent);font-weight:700;">पंजीकरण करें</a>
+</div>
+</div>
+
+<div id="auth-register" class="auth-box">
+<h3>✍️ नया अध्येता पंजीकरण</h3>
+<div class="auth-info">
+<b>ध्यान दें:</b> पंजीकरण के बाद आपका खाता तुरंत सक्रिय हो जाएगा। प्रथम खण्ड का पाठ और परीक्षा अनलॉक रहेगा।
+</div>
+<form method="post" onsubmit="return kkValidateRegisterForm()">
+<input type="hidden" name="act" value="learner_register">
+<label>पूरा नाम</label><input type="text" name="full_name" required placeholder="आपका पूरा नाम">
+<label>ईमेल</label><input type="email" name="email" required placeholder="ईमेल पता">
+<label>मोबाइल नंबर</label><input type="tel" name="mobile_number" placeholder="10 अंकों का मोबाइल नंबर (वैकल्पिक)">
+<label>क्षेत्र / शाखा</label><input type="text" name="region_shakha" placeholder="आपका क्षेत्र या शाखा">
+<label>अध्ययन मार्ग</label>
+<select name="selected_track">
+<option value="MARMAGYA">कर्मकाण्ड मर्मज्ञ मार्ग (विस्तृत)</option>
+<option value="SAMANYA">कर्मकाण्ड सामान्य ज्ञान मार्ग</option>
+</select>
+<label>पासवर्ड बनाएं</label>
+<input type="password" name="password" id="kk-reg-pass1" required placeholder="कम से कम 6 अक्षर" oninput="kkShowPassHint('kk-reg-pass1','kk-reg-pass2','kk-reg-hint')">
+<label>पासवर्ड पुनः लिखें</label>
+<input type="password" name="password_confirm" id="kk-reg-pass2" required placeholder="उपर वाला पासवर्ड दोबारा लिखें" oninput="kkShowPassHint('kk-reg-pass1','kk-reg-pass2','kk-reg-hint')">
+<div id="kk-reg-hint" class="field-hint">हिन्ट: पासवर्ड कम से कम 6 अक्षरों का हो; दोनों बॉक्स में समान पासवर्ड लिखना आवश्यक है।</div>
+<button type="submit">पंजीकृत करें</button>
+</form>
+<div style="margin-top:12px;font-size:13px;color:var(--text-muted);">
+पहले से खाता है? <a href="#auth-login" onclick="kkSwitchAuth('login')" style="color:var(--accent);font-weight:700;">लॉगिन करें</a>
+</div>
+</div>
+
+<div id="auth-otp" class="auth-box">
+<h3>🔐 OTP से पासवर्ड रीसेट</h3>
+<div class="auth-info">
+<b>चरण 1:</b> अपना पंजीकृत मोबाइल नंबर और ईमेल दर्ज करें → "OTP भेजें" दबाएँ<br>
+<b>चरण 2:</b> ईमेल पर प्राप्त 6-अंकीय OTP दर्ज करें और नया पासवर्ड बनाएँ
+</div>
+<form method="post" style="margin-bottom:16px;">
+<input type="hidden" name="act" value="learner_send_otp">
+<label>पंजीकृत मोबाइल नंबर</label>
+<input type="tel" name="mobile_number" required placeholder="10 अंकों का पंजीकृत मोबाइल नंबर">
+<label>पंजीकृत ईमेल (OTP इसी ईमेल पर जाएगा)</label>
+<input type="email" name="email" required placeholder="पंजीकृत ईमेल लिखें">
+<button type="submit" class="sec-btn">ईमेल पर OTP भेजें</button>
+</form>
+<?php if ($otpPending): ?>
+<form method="post" style="background:var(--bg-soft);border:1px solid var(--border-color);padding:14px;border-radius:8px;">
+<input type="hidden" name="act" value="learner_verify_otp_reset">
+<label>प्राप्त OTP दर्ज करें</label>
+<input type="text" name="otp_code" required placeholder="6 अंकों का OTP" maxlength="6">
+<label>नया पासवर्ड बनाएं</label>
+<input type="password" name="new_password" id="kk-otp-pass1" required placeholder="नया पासवर्ड दर्ज करें" oninput="kkShowPassHint('kk-otp-pass1','kk-otp-pass2','kk-otp-hint')">
+<label>नया पासवर्ड पुनः लिखें</label>
+<input type="password" name="new_password_confirm" id="kk-otp-pass2" required placeholder="नया पासवर्ड दोबारा दर्ज करें" oninput="kkShowPassHint('kk-otp-pass1','kk-otp-pass2','kk-otp-hint')">
+<div id="kk-otp-hint" class="field-hint">हिन्ट: पासवर्ड कम से कम 6 अक्षरों का हो; दोनों बॉक्स समान हों।</div>
+<button type="submit">OTP सत्यापित करें व नया पासवर्ड सेट करें</button>
+</form>
+<?php endif; ?>
+<div style="margin-top:12px;font-size:13px;color:var(--text-muted);">
+पासवर्ड याद आ गया? <a href="#auth-login" onclick="kkSwitchAuth('login')" style="color:var(--accent);font-weight:700;">लॉगिन करें</a>
+</div>
+</div>
+</div>
+<?php endif; ?>
+
+<div class="card">
+<h3>प्रारूप, शॉर्टकट व मुख्य विवरण</h3>
+<div class="three-col">
+<?php foreach ($homeCards as $hc): ?>
+<?php $hcIcon = isset($hc['icon']) ? (string)$hc['icon'] : '🔸'; $hcTitle = isset($hc['title']) ? (string)$hc['title'] : ''; $hcDesc = isset($hc['description']) ? (string)$hc['description'] : ''; $hcUrl = isset($hc['link_url']) ? trim((string)$hc['link_url']) : ''; $hcBtn = !empty($hc['link_text']) ? (string)$hc['link_text'] : 'विवरण देखें'; $hcExt = (strpos($hcUrl, 'http') === 0); ?>
+<div class="home-box">
+<h4><span><?= $hcIcon ?></span><span><?= h($hcTitle) ?></span></h4>
+<p><?= h($hcDesc) ?></p>
+<?php if ($hcUrl !== ''): ?>
+<a href="<?= h($hcUrl) ?>" <?= $hcExt ? 'target="_blank" rel="noopener"' : '' ?> style="color:var(--accent);font-weight:700;font-size:13px;"><?= h($hcBtn) ?> →</a>
+<?php endif; ?>
+</div>
+<?php endforeach; ?>
+</div>
+</div>
+
+<?php elseif ($view === 'contact'): ?>
+<div class="card">
+<h3>📞 सम्पर्क फॉर्म (सभी के लिए खुला)</h3>
+<form method="post">
+<input type="hidden" name="act" value="public_contact">
+<div class="two-col">
+<div><label>नाम</label><input type="text" name="sender_name" required value="<?= h($learner && isset($learner['full_name']) ? $learner['full_name'] : '') ?>"></div>
+<div><label>ईमेल</label><input type="email" name="sender_email" required value="<?= h($learner && isset($learner['email']) ? $learner['email'] : '') ?>"></div>
+</div>
+<label>विषय</label><input type="text" name="subject_line">
+<label>संदेश</label><textarea name="message_body" required></textarea>
+<button type="submit">संदेश भेजें</button>
+</form>
+</div>
+
+<?php elseif (!$learner): ?>
+<div class="card">
+<h3>🔐 कृपया पहले लॉगिन करें</h3>
+<p>इस पेज को देखने के लिए आपको लॉगिन करना होगा।</p>
+<a href="?view=home#auth-login" class="btn-link">लॉगिन पेज पर जाएं →</a>
+</div>
+
+<?php else: ?>
+<div class="stats-row" id="kk-learner-stats">
+<span class="chip">अध्येता: <b><?= h(isset($learner['full_name']) ? $learner['full_name'] : '') ?></b></span>
+<span class="chip">मार्ग: <b><?= h($lrnTrack) ?></b></span>
+<span class="chip">पाठ: <b><?= min(17, $lastPassedQuiz + 1) ?></b> | परीक्षा: <b><?= $maxQuiz ?></b> | उत्तीर्ण: <b><?= $lastPassedQuiz ?></b></span>
+<?php if (!empty($learner['earned_title'])): ?><span class="chip">उपाधि: <b><?= h($learner['earned_title']) ?></b></span><?php endif; ?>
+</div>
+
+<?php if ($view === 'study'): ?>
+<div class="card">
+<h3>📖 खण्ड एवं अध्याय स्वाध्याय</h3>
+<form method="get">
+<input type="hidden" name="view" value="study">
+<select name="section_id" onchange="this.form.submit()">
+<?php foreach ($sections as $sec): ?>
+<?php $sK = (int)$sec['khand_number']; $locked = ($sK > 1 && $lastPassedQuiz < ($sK - 1)); ?>
+<option value="<?= $sec['id'] ?>" <?= $selectedSectionId === (int)$sec['id'] ? 'selected' : '' ?>><?= $locked ? '🔒 ' : '' ?>खण्ड <?= $sK ?> — <?= h($sec['title']) ?></option>
+<?php endforeach; ?>
+</select>
+</form>
+<?php if ($studyLocked): ?>
+<div class="err">खण्ड <?= $secKhandNum ?> अभी लॉक है। पिछला क्विज़ उत्तीर्ण करें।</div>
+<?php elseif ($curChapter): ?>
+<div class="article-box"><?= isset($curChapter['content_html']) ? $curChapter['content_html'] : '' ?></div>
+<?php $totalCh = count($chapterRows); $prevCh = $chIdx - 1; $nextCh = $chIdx + 1; ?>
+<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+<?php if ($prevCh >= 0): ?><a href="?view=study&section_id=<?= (int)$selectedSectionId ?>&ch=<?= (int)$prevCh ?>" class="btn-link sec-btn">← पिछला अध्याय</a><?php else: ?><span></span><?php endif; ?>
+<span style="font-size:13px;color:var(--text-muted);">अध्याय <?= (int)($chIdx + 1) ?> / <?= (int)$totalCh ?></span>
+<?php if ($nextCh < $totalCh): ?><a href="?view=study&section_id=<?= (int)$selectedSectionId ?>&ch=<?= (int)$nextCh ?>" class="btn-link">अगला अध्याय →</a><?php else: ?><span></span><?php endif; ?>
+</div>
+<?php else: ?>
+<p>इस खण्ड में अभी प्रकाशित अध्याय उपलब्ध नहीं हैं।</p>
+<?php endif; ?>
+</div>
+
+<?php elseif ($view === 'quiz'): ?>
+<?php $quizLockMsg = ''; $curSecPassReq = 70; if ($selectedSecRow && isset($selectedSecRow['passing_percent'])) $curSecPassReq = max(70, (int)$selectedSecRow['passing_percent']); if ($lastPassedQuiz >= $secKhandNum) { $quizLockMsg = "खण्ड {$secKhandNum} की परीक्षा पहले ही उत्तीर्ण की जा चुकी है और अब लॉक है।"; } elseif ($secKhandNum > 1) { if ($secKhandNum > $maxQuiz) { $quizLockMsg = "खण्ड {$secKhandNum} की परीक्षा अभी लॉक है।"; } elseif (!empty($learner['last_quiz_date']) && $lastPassedQuiz >= ($secKhandNum - 1)) { $daysElapsed = (time() - strtotime((string)$learner['last_quiz_date'])) / 86400; if ($daysElapsed < 5) { $remD = (int)ceil(5 - $daysElapsed); $quizLockMsg = "परीक्षा उत्तीर्ण होने के पश्चात् अगले खण्ड की परीक्षा 5 दिनों के लिए लॉक है (लगभग {$remD} दिन शेष)।"; } } } $questions = array(); if ($quizLockMsg === '' && $selectedSectionId > 0) { $qStmt = $pdo->prepare("SELECT id, question_text, option_a, option_b, option_c, option_d, correct_option, explanation FROM objective_questions WHERE section_id = ? AND is_active = 1"); $qStmt->execute(array($selectedSectionId)); $rawPool = $qStmt->fetchAll(PDO::FETCH_ASSOC); $uniquePool = array(); $seenQIds = array(); foreach ($rawPool as $rp) { $qidTmp = (int)$rp['id']; if ($qidTmp > 0 && !isset($seenQIds[$qidTmp])) { $seenQIds[$qidTmp] = true; $uniquePool[] = $rp; } } shuffle($uniquePool); $questions = array_slice($uniquePool, 0, 45); } $jsQList = array(); foreach ($questions as $qItem) { $jsQList[] = array('id' => (int)$qItem['id'], 'q' => isset($qItem['question_text']) ? (string)$qItem['question_text'] : '', 'opts' => array('A' => isset($qItem['option_a']) ? (string)$qItem['option_a'] : '', 'B' => isset($qItem['option_b']) ? (string)$qItem['option_b'] : '', 'C' => isset($qItem['option_c']) ? (string)$qItem['option_c'] : '', 'D' => isset($qItem['option_d']) ? (string)$qItem['option_d'] : ''), 'correct' => strtoupper(trim((string)(isset($qItem['correct_option']) ? $qItem['correct_option'] : 'A'))), 'exp' => isset($qItem['explanation']) ? (string)$qItem['explanation'] : ''); } ?>
+<div class="card">
+<h3>📝 आत्ममूल्यांकन (<?= count($questions) > 0 ? count($questions) : 45 ?> रैंडम वस्तुनिष्ठ प्रश्न)</h3>
+<form method="get" id="kk-quiz-sec-form">
+<input type="hidden" name="view" value="quiz">
+<select name="section_id" onchange="this.form.submit()">
+<?php foreach ($sections as $sec): ?>
+<?php $pReqOpt = max(70, (int)$sec['passing_percent']); ?>
+<option value="<?= $sec['id'] ?>" <?= $selectedSectionId === (int)$sec['id'] ? 'selected' : '' ?>>खण्ड <?= $sec['khand_number'] ?> — <?= h($sec['title']) ?> (<?= $pReqOpt ?>%)</option>
+<?php endforeach; ?>
+</select>
+</form>
+<div class="banner" id="kk-quiz-notice-banner">
+<div class="banner-track">
+<b>निर्देश:</b> उत्तीर्ण होने के लिए न्यूनतम <b><?= $curSecPassReq ?>%</b> अंक आवश्यक हैं। एक बार उत्तर चुनने के बाद वह बदला नहीं जा सकेगा।
+</div>
+</div>
+<?php if ($quizLockMsg !== ''): ?>
+<div class="err"><?= h($quizLockMsg) ?></div>
+<?php elseif (!empty($questions)): ?>
+<div class="quiz-hud">
+<div class="quiz-hud-left">
+<div>कुल प्रश्न: <b id="kk-hud-total"><?= count($questions) ?></b></div>
+<div>उत्तर दिए गए: <b id="kk-hud-ans">0</b></div>
+<div>सही उत्तर: <b id="kk-hud-ok" style="color:#1b5e20;">0</b></div>
+</div>
+<div class="quiz-hud-pct">प्रतिशत: <span id="kk-hud-pct">0%</span></div>
+</div>
+<div id="kk-quiz-start"><button type="button" onclick="kkBeginQuiz()">परीक्षा आरंभ करें</button></div>
+<form method="post" id="kk-quiz-form" style="display:none;">
+<input type="hidden" name="act" value="submit_quiz">
+<input type="hidden" name="section_id" value="<?= $selectedSectionId ?>">
+<div id="kk-q-area"></div>
+<div class="quiz-nav-bar">
+<div></div>
+<div class="quiz-nav-center"><button type="submit" id="kk-submit-quiz-btn" disabled>परिणाम जमा करें</button></div>
+<div class="quiz-nav-right"><button type="button" id="kk-next-q-btn" class="next-hi-btn" onclick="kkNextOnly()" disabled>अगला प्रश्न →</button></div>
+</div>
+</form>
+<script>
+var KK_Q_BANK = <?= json_encode($jsQList) ?>; var KK_PASS_REQ = <?= (int)$curSecPassReq ?>; var kkQIdx = 0, kkPicked = {};
+function kkHideClutterOnQuizStart() { ["kk-top-banners", "kk-learner-stats", "kk-quiz-sec-form", "kk-quiz-notice-banner"].forEach(function(id) { var el = document.getElementById(id); if (el) el.style.display = "none"; }); }
+function kkBeginQuiz() { kkHideClutterOnQuizStart(); document.getElementById("kk-quiz-start").style.display = "none"; document.getElementById("kk-quiz-form").style.display = "block"; kkShowQ(); }
+function kkRefreshHud() { var keys = Object.keys(kkPicked), okC = 0; for (var i = 0; i < keys.length; i++) { for (var j = 0; j < KK_Q_BANK.length; j++) { if (String(KK_Q_BANK[j].id) === String(keys[i]) && kkPicked[keys[i]] === KK_Q_BANK[j].correct) okC++; } } var ansCount = keys.length; var pctVal = ansCount > 0 ? Math.round((okC / ansCount) * 100) : 0; document.getElementById("kk-hud-ans").textContent = String(ansCount); document.getElementById("kk-hud-ok").textContent = String(okC); var pctEl = document.getElementById("kk-hud-pct"); if (pctEl) pctEl.textContent = String(pctVal) + "%"; return { ansCount: ansCount, okC: okC, pctVal: pctVal }; }
+function kkChooseOnce(qid, optK) { kkHideClutterOnQuizStart(); if (kkPicked[qid]) return; kkPicked[qid] = optK; kkRefreshHud(); kkShowQ(); }
+function kkNextOnly() { var curItem = KK_Q_BANK[kkQIdx]; if (!curItem || !kkPicked[curItem.id]) return; if (kkQIdx < KK_Q_BANK.length - 1) { kkQIdx++; kkShowQ(); } }
+function kkUpdateQuizButtons() { var totalCount = KK_Q_BANK.length; var curItem = KK_Q_BANK[kkQIdx]; var hasCurAns = !!(curItem && kkPicked[curItem.id]); var isLastQuestion = (totalCount > 0 && kkQIdx === (totalCount - 1)); var hud = kkRefreshHud(); var allAnswered = (totalCount > 0 && hud.ansCount === totalCount); var passedEnough = (hud.pctVal >= KK_PASS_REQ); var nextBtn = document.getElementById("kk-next-q-btn"); var subBtn = document.getElementById("kk-submit-quiz-btn"); if (nextBtn) { nextBtn.disabled = (!hasCurAns || isLastQuestion); nextBtn.style.visibility = isLastQuestion ? "hidden" : "visible"; } if (subBtn) { subBtn.disabled = !(isLastQuestion && hasCurAns && allAnswered && passedEnough); } }
+function kkShowQ() { var area = document.getElementById("kk-q-area"), item = KK_Q_BANK[kkQIdx]; if (!area || !item) return; var chosen = kkPicked[item.id] || "", isLocked = (chosen !== ""), optsHtml = "", ks = ["A", "B", "C", "D"]; for (var i = 0; i < ks.length; i++) { var k = ks[i], cls = "opt-box" + (isLocked ? " locked-opt" : ""); if (isLocked) { if (k === item.correct) cls += " ok-ans"; else if (k === chosen) cls += " bad-ans"; } var clickAttr = isLocked ? '' : ' onclick="kkChooseOnce(' + item.id + ',\'' + k + '\')"'; var disAttr = isLocked ? ' disabled' : ''; optsHtml += '<label class="' + cls + '"' + clickAttr + '><input type="radio" name="ans[' + item.id + ']" value="' + k + '" ' + (chosen === k ? 'checked' : '') + disAttr + '> <b>' + k + '.</b> ' + (item.opts[k] || '').replace(/</g, '&lt;') + '</label>'; } var statusBanner = ""; if (isLocked) { if (chosen === item.correct) { statusBanner = '<div class="ok" style="margin-top:8px;">आपका उत्तर (' + chosen + ') <b>सही</b> है! सही उत्तर: <b>' + item.correct + '</b></div>'; } else { statusBanner = '<div class="err" style="margin-top:8px;">आपका चुना उत्तर (' + chosen + ') <b>गलत</b> है। सही उत्तर: <b>' + item.correct + '</b></div>'; } } var hids = ""; for (var m = 0; m < KK_Q_BANK.length; m++) { hids += '<input type="hidden" name="q_ids[]" value="' + KK_Q_BANK[m].id + '">'; if (kkPicked[KK_Q_BANK[m].id]) hids += '<input type="hidden" name="ans[' + KK_Q_BANK[m].id + ']" value="' + kkPicked[KK_Q_BANK[m].id] + '">'; } var exp = (isLocked && item.exp) ? '<div class="banner" style="margin-top:8px;"><div class="banner-track"><b>विवरण:</b> ' + item.exp.replace(/</g, '&lt;') + '</div></div>' : ''; area.innerHTML = hids + '<div class="article-box"><b>प्रश्न ' + (kkQIdx + 1) + ' / ' + KK_Q_BANK.length + '</b><br><br><b>' + item.q.replace(/</g, '&lt;') + '</b><br><br>' + optsHtml + statusBanner + exp + '</div>'; kkUpdateQuizButtons(); }
+</script>
+<?php else: ?>
+<p>इस खण्ड में अभी मूल्यांकन हेतु प्रश्न उपलब्ध नहीं हैं।</p>
+<?php endif; ?>
+</div>
+
+<?php elseif ($view === 'shodh'): ?>
+<?php $defShodhK = max(1, $lastPassedQuiz > 0 ? $lastPassedQuiz : 1); $selShodhK = isset($_GET['shodh_khand']) ? max(1, (int)$_GET['shodh_khand']) : $defShodhK; $shodhOpen = ($lastPassedQuiz >= $selShodhK); $tStmt = $pdo->prepare("SELECT t.*, s.khand_number FROM shodh_topics t JOIN sections s ON t.section_id = s.id WHERE t.is_active = 1 AND s.khand_number = ? ORDER BY t.id ASC LIMIT 3"); $tStmt->execute(array($selShodhK)); $topics = $tStmt->fetchAll(PDO::FETCH_ASSOC); $kSubStmt = $pdo->prepare("SELECT * FROM shodh_submissions WHERE learner_id = ? AND khand_number = ? ORDER BY id DESC LIMIT 1"); $kSubStmt->execute(array($lid, $selShodhK)); $kLatestSub = $kSubStmt->fetch(PDO::FETCH_ASSOC); $kStatus = $kLatestSub ? strtoupper(trim((string)($kLatestSub['status'] ?? ''))) : ''; $kApproved = ($kStatus === 'APPROVED'); $kRejected = ($kStatus === 'REJECTED'); $kPending = ($kLatestSub && !$kApproved && !$kRejected); $refTs = 0; if ($kLatestSub) { $refTs = !empty($kLatestSub['started_at']) ? strtotime((string)$kLatestSub['started_at']) : (!empty($kLatestSub['submitted_at']) ? strtotime((string)$kLatestSub['submitted_at']) : 0); } $within24h = ($kPending && $refTs > 0 && (time() - $refTs) <= (24 * 3600)); $canSelectQuestion = ($shodhOpen && !$kApproved && (!$kPending || !$within24h)); $canSubmitAnswer = ($shodhOpen && !$kApproved && !$kRejected && $kPending && $within24h); $selTopicId = isset($_GET['topic_id']) ? (int)$_GET['topic_id'] : 0; if ($selTopicId <= 0 && $kLatestSub) { if (isset($kLatestSub['shodh_topic_id']) && (int)$kLatestSub['shodh_topic_id'] > 0) $selTopicId = (int)$kLatestSub['shodh_topic_id']; elseif (isset($kLatestSub['topic_id']) && (int)$kLatestSub['topic_id'] > 0) $selTopicId = (int)$kLatestSub['topic_id']; } if ($selTopicId <= 0 && !empty($topics)) $selTopicId = (int)$topics[0]['id']; $activeTopicRow = null; foreach ($topics as $tpRow) { if ((int)$tpRow['id'] === $selTopicId) { $activeTopicRow = $tpRow; break; } } if (!$activeTopicRow && !empty($topics)) $activeTopicRow = $topics[0]; $mySubs = $pdo->prepare("SELECT * FROM shodh_submissions WHERE learner_id = ? ORDER BY id DESC"); $mySubs->execute(array($lid)); $submissions = $mySubs->fetchAll(PDO::FETCH_ASSOC); ?>
+<div class="card">
+<h3>📜 शोध पत्र कक्ष (3 में से 1 प्रश्न व 24 घंटे समय-सीमा)</h3>
+<form method="get" id="kk-shodh-khand-form">
+<input type="hidden" name="view" value="shodh">
+<select name="shodh_khand" onchange="this.form.submit()">
+<?php for ($k = 1; $k <= 17; $k++): ?><option value="<?= $k ?>" <?= $selShodhK === $k ? 'selected' : '' ?>>खण्ड <?= $k ?> शोध</option><?php endfor; ?>
+</select>
+</form>
+<?php if (!$shodhOpen): ?>
+<div class="err">खण्ड <?= $selShodhK ?> का शोध लॉक है। शोध तभी चालू होगा जब आप खण्ड <?= $selShodhK ?> की परीक्षा उत्तीर्ण कर लेंगे और 90%+ अंक प्राप्त करेंगे।</div>
+<?php elseif ($kApproved): ?>
+<div class="ok">खण्ड <?= $selShodhK ?> का शोध स्वीकृत (APPROVED) हो चुका है। यह खण्ड पूर्ण व लॉक है।</div>
+<?php else: ?>
+<?php if ($kRejected): ?><div class="err">खण्ड <?= $selShodhK ?> का शोध अस्वीकृत (REJECTED) है। पुनः प्रश्न चुनें।</div><?php elseif ($kPending && !$within24h): ?><div class="err">प्रश्न चुनने के 24 घंटे पूरे हो चुके हैं। रीसेट अनुरोध भेजें।</div><?php elseif ($kPending && $within24h): ?><div class="ok">प्रश्न चुना जा चुका है (स्थिति: <b>PENDING</b>)। 24 घंटे के भीतर उत्तर जमा करें।</div><?php endif; ?>
+<form method="post" enctype="multipart/form-data" id="kk-shodh-main-form">
+<input type="hidden" name="act" value="submit_shodh">
+<input type="hidden" name="shodh_mode" id="kk-shodh-mode" value="<?= $canSubmitAnswer ? 'submit_answer' : 'select_question' ?>">
+<label>3 प्रश्नों में से 1 चुनें (24 घंटे में उत्तर अनिवार्य)</label>
+<select name="topic_id" id="kk-shodh-topic-select" onchange="kkRenderSelectedShodhTopic()">
+<?php foreach ($topics as $tp): ?>
+<option value="<?= (int)$tp['id'] ?>" <?= ((int)$tp['id'] === (int)($activeTopicRow['id'] ?? 0)) ? 'selected' : '' ?>>[<?= h($tp['topic_code']) ?>] <?= h($tp['title']) ?></option>
+<?php endforeach; ?>
+</select>
+<label>लिंक / URL 1</label><input type="text" name="file_url_1" value="<?= h($kLatestSub['file_url_1'] ?? '') ?>">
+<label>लिंक / URL 2</label><input type="text" name="file_url_2" value="<?= h($kLatestSub['file_url_2'] ?? '') ?>">
+<label>या शोध फ़ाइल चुनें (अधिकतम 100 KB — PDF, DOC, DOCX, TXT, JPG, PNG, WEBP)</label>
+<input type="file" name="shodh_file" id="kk-shodh-file-input" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.webp" onchange="kkCheckShodhFileSize(this)" style="margin-bottom:12px;">
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;">
+<button type="submit" onclick="document.getElementById('kk-shodh-mode').value='select_question'" <?= $canSelectQuestion ? '' : 'disabled' ?>>चयनित प्रश्न सबमिट करें</button>
+<button type="submit" class="next-hi-btn" onclick="document.getElementById('kk-shodh-mode').value='submit_answer'" <?= $canSubmitAnswer ? '' : 'disabled' ?>>शोध उत्तर जमा करें</button>
+</div>
+</form>
+<form method="post" style="margin-top:10px;">
+<input type="hidden" name="act" value="request_reset">
+<input type="hidden" name="reset_type" value="SHODH_UNLOCK_24H">
+<input type="hidden" name="target_khand" value="<?= (int)$selShodhK ?>">
+<button type="submit" class="sec-btn">पुनः भाग लेने हेतु रीसेट अनुरोध करें</button>
+</form>
+<?php endif; ?>
+<div class="article-box" id="kk-shodh-question-box">
+<h4 style="margin:0 0 8px;color:var(--accent);">📌 शोध प्रश्न विवरण</h4>
+<?php if ($kLatestSub && !empty($kLatestSub['question_title'])): ?><div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed var(--border-color);"><b>चुना गया प्रश्न:</b> <?= h($kLatestSub['question_title']) ?></div><?php endif; ?>
+<?php if ($activeTopicRow): ?>
+<div><b>[<?= h($activeTopicRow['topic_code'] ?? '') ?>] <?= h($activeTopicRow['title'] ?? '') ?></b></div>
+<?php if (!empty($activeTopicRow['question_text'])): ?><div style="margin-top:8px;font-size:14px;line-height:1.55;"><b>शोध प्रश्न:</b> <?= nl2br(h($activeTopicRow['question_text'])) ?></div><?php endif; ?>
+<?php if (!empty($activeTopicRow['reference_hints'])): ?><div style="margin-top:6px;font-size:13px;color:var(--text-muted);"><b>शास्त्रीय संदर्भ संकेत:</b> <?= h($activeTopicRow['reference_hints']) ?></div><?php endif; ?>
+<?php else: ?><div>इस खण्ड के लिए प्रश्न चुनें या विवरण देखें।</div><?php endif; ?>
+</div>
+<script>
+var KK_SHODH_TOPICS = <?= json_encode($topics, JSON_UNESCAPED_UNICODE) ?>;
+function kkRenderSelectedShodhTopic() { var sel = document.getElementById("kk-shodh-topic-select"); var box = document.getElementById("kk-shodh-question-box"); if (!sel || !box || !Array.isArray(KK_SHODH_TOPICS)) return; var tid = Number(sel.value || 0); var found = null; for (var i = 0; i < KK_SHODH_TOPICS.length; i++) { if (Number(KK_SHODH_TOPICS[i].id) === tid) { found = KK_SHODH_TOPICS[i]; break; } } if (!found) return; var qHtml = found.question_text ? '<div style="margin-top:8px;font-size:14px;line-height:1.55;"><b>शोध प्रश्न:</b> ' + String(found.question_text).replace(/</g, "&lt;") + '</div>' : ''; var refHtml = found.reference_hints ? '<div style="margin-top:6px;font-size:13px;color:var(--text-muted);"><b>शास्त्रीय संदर्भ संकेत:</b> ' + String(found.reference_hints).replace(/</g, "&lt;") + '</div>' : ''; var prevChosen = <?= json_encode($kLatestSub['question_title'] ?? '', JSON_UNESCAPED_UNICODE) ?>; var chosenLine = prevChosen ? '<div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed var(--border-color);"><b>चुना गया प्रश्न:</b> ' + String(prevChosen).replace(/</g, "&lt;") + '</div>' : ''; box.innerHTML = '<h4 style="margin:0 0 8px;color:var(--accent);">📌 शोध प्रश्न विवरण</h4>' + chosenLine + '<div><b>[' + String(found.topic_code || "").replace(/</g, "&lt;") + '] ' + String(found.title || "").replace(/</g, "&lt;") + '</b></div>' + qHtml + refHtml; }
+function kkCheckShodhFileSize(inp) { if (!inp || !inp.files || !inp.files[0]) return; if (inp.files[0].size > 100 * 1024) { alert("फ़ाइल का आकार 100 KB से अधिक है।"); inp.value = ""; } }
+</script>
+<?php if (!empty($submissions)): ?>
+<table><thead><tr><th>विषय</th><th>स्थिति</th><th>आचार्य उत्तर</th></tr></thead><tbody>
+<?php foreach ($submissions as $sub): ?><tr><td>खण्ड <?= $sub['khand_number'] ?> — <?= h($sub['question_title']) ?></td><td><b><?= h($sub['status']) ?></b></td><td><?= h(isset($sub['acharya_feedback']) ? $sub['acharya_feedback'] : 'प्रतीक्षित') ?></td></tr><?php endforeach; ?>
+</tbody></table>
+<?php endif; ?>
+</div>
+
+<?php elseif ($view === 'videos'): ?>
+<?php $vidKhand = isset($_GET['vid_khand']) ? max(1, min(17, (int)$_GET['vid_khand'])) : max(1, $secKhandNum); $vStmt = $pdo->prepare("SELECT * FROM section_videos WHERE is_visible = 1 AND khand_number = ? ORDER BY sort_order ASC, id DESC"); $vStmt->execute(array($vidKhand)); $visVideos = $vStmt->fetchAll(PDO::FETCH_ASSOC); ?>
+<div class="card">
+<h3>🎬 यूट्यूब अध्ययन वीडियो अनुभाग</h3>
+<form method="get"><input type="hidden" name="view" value="videos"><select name="vid_khand" onchange="this.form.submit()"><?php for ($k = 1; $k <= 17; $k++): ?><option value="<?= $k ?>" <?= $vidKhand === $k ? 'selected' : '' ?>>खण्ड <?= $k ?> के वीडियो</option><?php endfor; ?></select></form>
+<?php if (empty($visVideos)): ?><p>इस खण्ड में अभी कोई दृश्य वीडियो उपलब्ध नहीं है।</p><?php else: ?><?php foreach ($visVideos as $vv): $embUrl = portalYoutubeEmbedUrl($vv['youtube_url']); ?>
+<div class="article-box">
+<h4 style="margin:0 0 8px;color:var(--accent);"><?= h($vv['title']) ?></h4>
+<?php if ($embUrl !== ''): ?><div class="vid-frame"><iframe src="<?= h($embUrl) ?>" allowfullscreen loading="lazy"></iframe></div><?php endif; ?>
+<?php if (!empty($vv['description'])): ?><p style="margin:0 0 8px;font-size:13.5px;"><?= nl2br(h($vv['description'])) ?></p><?php endif; ?>
+<a href="<?= h($vv['youtube_url']) ?>" target="_blank" rel="noopener" class="btn-link">यूट्यूब पर खोलें →</a>
+</div>
+<?php endforeach; ?><?php endif; ?>
+</div>
+
+<?php elseif ($view === 'facts'): ?>
+<?php $factKhand = isset($_GET['fact_khand']) ? max(1, min(17, (int)$_GET['fact_khand'])) : max(1, $secKhandNum); $fStmt = $pdo->prepare("SELECT * FROM shastriya_tathya WHERE is_visible = 1 AND khand_number = ? ORDER BY item_order ASC, id ASC"); $fStmt->execute(array($factKhand)); $visFacts = $fStmt->fetchAll(PDO::FETCH_ASSOC); $fIdx = isset($_GET['f_idx']) ? max(0, min(max(0, count($visFacts) - 1), (int)$_GET['f_idx'])) : 0; $curFact = isset($visFacts[$fIdx]) ? $visFacts[$fIdx] : null; ?>
+<div class="card">
+<h3>🪔 शास्त्रीय तथ्य व प्रमाण (खण्ड <?= (int)$factKhand ?>)</h3>
+<form method="get"><input type="hidden" name="view" value="facts"><select name="fact_khand" onchange="this.form.submit()"><?php for ($k = 1; $k <= 17; $k++): ?><option value="<?= $k ?>" <?= $factKhand === $k ? 'selected' : '' ?>>खण्ड <?= $k ?> के शास्त्रीय तथ्य</option><?php endfor; ?></select></form>
+<?php if (!$curFact): ?><p>इस खण्ड में अभी कोई दृश्य शास्त्रीय तथ्य उपलब्ध नहीं है।</p><?php else: ?>
+<div class="article-box"><h4 style="margin:0 0 8px;color:var(--accent);"><?= h($curFact['heading']) ?></h4><div><?= $curFact['fact_html'] ?></div></div>
+<?php $totalF = count($visFacts); $prevF = $fIdx - 1; $nextF = $fIdx + 1; ?>
+<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+<?php if ($prevF >= 0): ?><a href="?view=facts&fact_khand=<?= (int)$factKhand ?>&f_idx=<?= (int)$prevF ?>" class="btn-link sec-btn">← पिछला तथ्य</a><?php else: ?><span></span><?php endif; ?>
+<span style="font-size:13px;color:var(--text-muted);">तथ्य <?= (int)($fIdx + 1) ?> / <?= (int)$totalF ?></span>
+<?php if ($nextF < $totalF): ?><a href="?view=facts&fact_khand=<?= (int)$factKhand ?>&f_idx=<?= (int)$nextF ?>" class="btn-link">अगला तथ्य →</a><?php else: ?><span></span><?php endif; ?>
+</div>
+<?php endif; ?>
+</div>
+
+<?php elseif ($view === 'report'): ?>
+<?php $repQuizRows = array(); try { $rqSt = $pdo->prepare("SELECT * FROM quiz_history WHERE learner_id = ? ORDER BY id DESC LIMIT 50"); $rqSt->execute(array($lid)); $repQuizRows = $rqSt->fetchAll(PDO::FETCH_ASSOC); } catch (Exception $e) {} $repShodhRows = array(); try { $rsSt = $pdo->prepare("SELECT * FROM shodh_submissions WHERE learner_id = ? ORDER BY id DESC LIMIT 50"); $rsSt->execute(array($lid)); $repShodhRows = $rsSt->fetchAll(PDO::FETCH_ASSOC); } catch (Exception $e) {} $repAvgPct = portalComputeSectionsAverage($pdo, $lid, (int)(isset($learner['last_quiz_percent']) ? $learner['last_quiz_percent'] : 0)); ?>
+<div class="card">
+<h3>📊 अध्येता परीक्षा, शोध व प्रगति रिपोर्ट</h3>
+<div class="cert-grid" style="margin-bottom:14px;">
+<div class="cert-item"><small>वर्तमान पाठ / परीक्षा खण्ड</small><strong>पाठ <?= min(17, $lastPassedQuiz + 1) ?> | परीक्षा <?= $maxQuiz ?></strong></div>
+<div class="cert-item"><small>उत्तीर्ण खण्ड</small><strong>खण्ड <?= $lastPassedQuiz ?></strong></div>
+<div class="cert-item"><small>औसत प्रतिशत</small><strong><?= $repAvgPct ?>%</strong></div>
+<div class="cert-item"><small>उपाधि</small><strong><?= h(!empty($learner['earned_title']) ? $learner['earned_title'] : 'अध्येता') ?></strong></div>
+</div>
+<h4 style="margin:14px 0 6px;color:var(--accent);">परीक्षा रिपोर्ट</h4>
+<table><thead><tr><th>खण्ड</th><th>प्राप्तांक</th><th>प्रतिशत</th><th>औसत प्रतिशत</th><th>उपाधि</th><th>समय</th></tr></thead><tbody>
+<?php if (!empty($repQuizRows)): foreach ($repQuizRows as $qr): ?>
+<tr><td>खण्ड <?= (int)$qr['khand_number'] ?></td><td><?= (int)$qr['score'] ?>/<?= (int)$qr['total_questions'] ?></td><td><?= (int)$qr['final_percent'] ?>%</td><td><?= (int)$qr['running_average'] ?>%</td><td><?= h($qr['earned_title']) ?></td><td><?= h($qr['attempted_at']) ?></td></tr>
+<?php endforeach; else: ?><tr><td colspan="6">कोई विस्तृत परीक्षा इतिहास नहीं है; वर्तमान उत्तीर्ण खण्ड: <?= $lastPassedQuiz ?>, औसत प्रतिशत: <?= $repAvgPct ?>%।</td></tr><?php endif; ?>
+</tbody></table>
+<h4 style="margin:16px 0 6px;color:var(--accent);">शोध रिपोर्ट</h4>
+<table><thead><tr><th>खण्ड व विषय</th><th>स्थिति</th><th>आचार्य उत्तर</th></tr></thead><tbody>
+<?php if (!empty($repShodhRows)): foreach ($repShodhRows as $sr): ?>
+<tr><td>खण्ड <?= (int)$sr['khand_number'] ?> — <?= h($sr['question_title']) ?></td><td><b><?= h($sr['status']) ?></b></td><td><?= h(isset($sr['acharya_feedback']) ? $sr['acharya_feedback'] : 'प्रतीक्षित') ?></td></tr>
+<?php endforeach; else: ?><tr><td colspan="3">कोई शोध पत्र प्रविष्टि नहीं है।</td></tr><?php endif; ?>
+</tbody></table>
+</div>
+
+<?php elseif ($view === 'queries'): ?>
+<div class="card">
+<h3>💬 जिज्ञासा</h3>
+<form method="post">
+<input type="hidden" name="act" value="ask_query">
+<label>क्षेत्र / शाखा</label><input type="text" name="region_shakha" value="<?= h(isset($learner['region_shakha']) ? $learner['region_shakha'] : '') ?>">
+<label>प्रश्न</label><textarea name="question_text" required></textarea>
+<button type="submit">जिज्ञासा भेजें</button>
+</form>
+<?php foreach ($myChatQueries as $mq): ?>
+<div class="chat-q"><b>आप:</b> <?= nl2br(h(isset($mq['question_text']) ? $mq['question_text'] : '')) ?>
+<?php if (!empty($mq['answer_text'])): ?><div class="chat-a"><b>आचार्य:</b> <?= nl2br(h($mq['answer_text'])) ?></div><?php endif; ?></div>
+<?php endforeach; ?>
+</div>
+
+<?php elseif ($view === 'profile'): ?>
+<?php $curK = min(17, $lastPassedQuiz + 1); $lastScore = (int)(isset($learner['last_score']) ? $learner['last_score'] : 0); $lastPct = (int)(isset($learner['last_quiz_percent']) ? $learner['last_quiz_percent'] : 0); $appShodh = (int)(isset($learner['total_approved_shodh']) ? $learner['total_approved_shodh'] : 0); try { $asSt = $pdo->prepare("SELECT COUNT(*) FROM shodh_submissions WHERE learner_id = ? AND UPPER(status) = 'APPROVED'"); $asSt->execute(array($lid)); $appShodh = max($appShodh, (int)$asSt->fetchColumn()); } catch (Exception $eAs) {} $realAvgPct = portalComputeSectionsAverage($pdo, $lid, $lastPct); $titleNow = !empty($learner['earned_title']) ? (string)$learner['earned_title'] : 'अध्येता'; $maxSteps = ($lrnTrack === 'SAMANYA') ? 16 : 17; $remKhand = max(0, $maxSteps - $lastPassedQuiz); $remShodh = max(0, $maxSteps - $appShodh); $nmSafe = trim((string)(isset($learner['full_name']) ? $learner['full_name'] : 'अ')); $initCh = function_exists('mb_substr') ? mb_substr($nmSafe, 0, 1, 'UTF-8') : substr($nmSafe, 0, 1); $photoSrc = !empty($idCardRow['photo_url']) ? (string)$idCardRow['photo_url'] : ((portalHasColumn($pdo, 'learners', 'photo_url') && !empty($learner['photo_url'])) ? (string)$learner['photo_url'] : ''); $nextGoalText = portalComputeNextGoal(max($curK, $lastPassedQuiz), $realAvgPct, $lrnTrack); ?>
+<div class="tap-card">
+<div class="tap-header">
+<div style="display:flex;align-items:center;gap:14px;">
+<div class="tap-brand-badge"><?php if ($mainSiteLogo !== ''): ?><img src="<?= h($mainSiteLogo) ?>" alt="कर्मकाण्ड सीखें"><?php else: ?><span class="kk-logo-badge" style="padding:4px 6px;flex-direction:column;gap:1px;font-size:9.5px;border:none;background:transparent;box-shadow:none;"><span class="kk-kalash">🪔</span><span class="kk-om">ॐ</span><span>कर्मकाण्ड</span></span><?php endif; ?></div>
+<div><div style="font-size:12px;color:#ffd97d;letter-spacing:0.4px;font-weight:700;">🪷 कर्मकाण्ड सीखें — स्वाध्याय तप</div><h2 style="margin:2px 0 4px;color:#ffffff;font-size:20px;"><?= h($nmSafe) ?></h2><div style="font-size:13px;color:#f7e9d0;">✉️ ईमेल: <b><?= h(isset($learner['email']) ? $learner['email'] : '') ?></b> &nbsp;|&nbsp; 📞 संपर्क: <b><?= h(isset($learner['mobile_number']) && $learner['mobile_number'] !== '' ? $learner['mobile_number'] : 'दर्ज नहीं') ?></b></div></div>
+</div>
+<div class="tap-title-pill">👑 उपाधि: <?= h($titleNow) ?></div>
+</div>
+<div class="tap-body-split">
+<div class="cert-grid">
+<div class="cert-item"><small>📖 वर्तमान खण्ड</small><strong>खण्ड <?= $curK ?></strong></div>
+<div class="cert-item"><small>✅ उत्तीर्ण खण्ड</small><strong>खण्ड <?= $lastPassedQuiz ?></strong></div>
+<div class="cert-item"><small>🎯 प्राप्तांक</small><strong><?= $lastScore ?> / 45</strong></div>
+<div class="cert-item"><small>📈 प्रतिशत</small><strong><?= $lastPct ?>%</strong></div>
+<div class="cert-item"><small>📊 औसत प्रतिशत</small><strong><?= $realAvgPct ?>%</strong></div>
+<div class="cert-item"><small>📜 सिद्ध शोध</small><strong><?= $appShodh ?> / <?= $maxSteps ?></strong></div>
+<div class="cert-item"><small>⏳ शेष खण्ड</small><strong><?= $remKhand ?> खण्ड</strong></div>
+<div class="cert-item"><small>📝 शेष शोध</small><strong><?= $remShodh ?> शोध</strong></div>
+</div>
+<div class="tap-photo-panel">
+<?php if ($photoSrc !== ''): ?><img src="<?= h($photoSrc) ?>" alt="अध्येता फ़ोटो" class="tap-photo-large"><?php else: ?><div class="tap-photo-fallback"><?= h($initCh) ?></div><?php endif; ?>
+<div style="font-size:12.5px;font-weight:700;color:var(--accent);"><?= h($nmSafe) ?></div>
+<div style="font-size:11.5px;color:var(--text-muted);">मार्ग: <?= h($lrnTrack) ?></div>
+</div>
+</div>
+<div class="goal-box"><b>🎯 लक्ष्य:</b> <?= h($nextGoalText) ?></div>
+<div class="cert-note"><b>📌 नोट:</b> <?= !empty($idCardRow['card_note']) ? nl2br(h($idCardRow['card_note'])) : 'कोई अतिरिक्त नोट दर्ज नहीं है।' ?></div>
+<form method="post" enctype="multipart/form-data" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color);">
+<input type="hidden" name="act" value="update_profile_photo">
+<label>📷 प्रोफ़ाइल फ़ोटो चुनें (JPG, PNG, WEBP — अधिकतम 3 MB)</label>
+<input type="file" name="profile_photo_file" accept="image/jpeg,image/png,image/webp,image/gif" required style="margin-bottom:12px;">
+<button type="submit">फ़ोटो अपलोड करें</button>
+</form>
+</div>
+
+<?php elseif ($view === 'settings'): ?>
+<div class="two-col">
+<div class="card">
+<h3>⚙️ प्रोफ़ाइल व मार्ग बदलें</h3>
+<form method="post">
+<input type="hidden" name="act" value="update_track">
+<label>नाम</label><input type="text" name="full_name" value="<?= h(isset($learner['full_name']) ? $learner['full_name'] : '') ?>">
+<label>मार्ग</label>
+<select name="selected_track">
+<option value="MARMAGYA" <?= $lrnTrack==='MARMAGYA'?'selected':'' ?>>MARMAGYA (मर्मज्ञ)</option>
+<option value="SAMANYA" <?= $lrnTrack==='SAMANYA'?'selected':'' ?>>SAMANYA (सामान्य)</option>
+</select>
+<label>क्षेत्र / शाखा</label><input type="text" name="region_shakha" value="<?= h(isset($learner['region_shakha']) ? $learner['region_shakha'] : '') ?>">
+<button type="submit">सहेजें</button>
+</form>
+<hr style="margin:18px 0;border:none;border-top:1px solid var(--border-color);">
+<h3>मोबाइल व ईमेल अपडेट (OTP या पासवर्ड)</h3>
+<form method="post" style="margin-bottom:10px;">
+<input type="hidden" name="act" value="send_contact_update_otp">
+<button type="submit" class="sec-btn">वर्तमान ईमेल पर OTP भेजें</button>
+<?php if ($contactOtpPending): ?><span style="font-size:12.5px;color:#1b5e20;margin-left:8px;">OTP सक्रिय है</span><?php endif; ?>
+</form>
+<form method="post">
+<input type="hidden" name="act" value="update_contact_info">
+<label>नया मोबाइल नंबर</label><input type="tel" name="new_mobile" required value="<?= h(isset($learner['mobile_number']) ? $learner['mobile_number'] : '') ?>">
+<label>नया ईमेल</label><input type="email" name="new_email" required value="<?= h(isset($learner['email']) ? $learner['email'] : '') ?>">
+<label>सत्यापन माध्यम चुनें</label>
+<select name="auth_method" id="kk-contact-auth-mode" onchange="kkToggleContactAuth()">
+<option value="password">वैकल्पिक मार्ग: वर्तमान पासवर्ड</option>
+<option value="otp" <?= $contactOtpPending ? 'selected' : '' ?>>OTP सत्यापन</option>
+</select>
+<div id="kk-auth-pass-box"><label>वर्तमान पासवर्ड</label><input type="password" name="current_password" placeholder="वर्तमान पासवर्ड दर्ज करें"></div>
+<div id="kk-auth-otp-box" style="display:none;"><label>प्राप्त OTP</label><input type="text" name="contact_otp" placeholder="6 अंकों का OTP"></div>
+<button type="submit">मोबाइल व ईमेल अपडेट करें</button>
+</form>
+</div>
+<div class="card">
+<h3>फ़ॉरगेट पासवर्ड (OTP + नया पासवर्ड) व रीसेट</h3>
+<form method="post" style="margin-bottom:12px;">
+<input type="hidden" name="act" value="learner_send_otp">
+<label>पंजीकृत मोबाइल नंबर</label><input type="tel" name="mobile_number" required placeholder="10 अंकों का पंजीकृत मोबाइल नंबर" value="">
+<label>पंजीकृत ईमेल (OTP इसी ईमेल पर जाएगा)</label><input type="email" name="email" required placeholder="पंजीकृत ईमेल लिखें" value="">
+<button type="submit" class="sec-btn">ईमेल पर OTP भेजें</button>
+</form>
+<?php if ($otpPending): ?>
+<form method="post" style="margin-bottom:14px;background:var(--bg-soft);border:1px solid var(--border-color);padding:10px;border-radius:6px;">
+<input type="hidden" name="act" value="learner_verify_otp_reset">
+<label>प्राप्त OTP दर्ज करें</label><input type="text" name="otp_code" required placeholder="6 अंकों का OTP" value="">
+<label>नया पासवर्ड बनाएं</label><input type="password" name="new_password" id="kk-set-pass1" required placeholder="नया पासवर्ड दर्ज करें" oninput="kkShowPassHint('kk-set-pass1','kk-set-pass2','kk-set-hint')">
+<label>नया पासवर्ड पुनः लिखें</label><input type="password" name="new_password_confirm" id="kk-set-pass2" required placeholder="नया पासवर्ड दोबारा दर्ज करें" oninput="kkShowPassHint('kk-set-pass1','kk-set-pass2','kk-set-hint')">
+<div id="kk-set-hint" class="field-hint">हिन्ट: पासवर्ड कम से कम 6 अक्षरों का हो; दोनों बॉक्स समान हों।</div>
+<button type="submit">OTP सत्यापित करें व नया पासवर्ड सेट करें</button>
+</form>
+<?php endif; ?>
+<form method="post">
+<input type="hidden" name="act" value="request_reset">
+<label>रीसेट प्रकार</label>
+<select name="reset_type">
+<option value="QUIZ_RESET_ALL">QUIZ_RESET_ALL</option>
+<option value="SHODH_UNLOCK_24H">SHODH_UNLOCK_24H</option>
+<option value="SHODH_RESET">SHODH_RESET</option>
+</select>
+<label>खण्ड</label><input type="text" name="target_khand" value="ALL">
+<button type="submit">अनुरोध भेजें</button>
+</form>
+</div>
+</div>
+<?php endif; ?>
+<?php endif; ?>
+</main>
+
+<aside class="side-panel">
+<?php foreach ($rightSideBoxes as $rb): ?>
+<div class="side-info-box">
+<h4><?= h(isset($rb['title']) ? $rb['title'] : 'मार्गदर्शन') ?></h4>
+<p><?= nl2br(h(isset($rb['body']) ? $rb['body'] : '')) ?></p>
+</div>
+<?php endforeach; ?>
+</aside>
+</div>
 
 <script>
-var KK_API_URL = "https://katha.karmkandsikhen.in/api.php";
-var KK_APP_CODE = "karmkand_sikhen";
-var KK_PLAY_URL = "https://play.google.com/store/apps/details?id=com.karmkand.sikhen";
-
-var kkState = {
-  user: null, token: '', sections: [], appConfig: null,
-  qList: [], qIdx: 0, qPicked: {}, curSecId: 0, notifs: []
-};
-
-// ============ HELPERS ============
-function kkMsg(txt, ok) {
-  var e = document.getElementById("kk-status-msg");
-  e.style.display = txt ? "block" : "none";
-  e.className = "msg-box " + (ok ? "msg-ok" : "msg-err");
-  e.textContent = txt || "";
-}
-function kkHide(id) { var e = document.getElementById(id); if (e) e.classList.add("hidden"); }
-function kkShow(id) { var e = document.getElementById(id); if (e) e.classList.remove("hidden"); }
-
-function kkTrackAllow(lr, tk) {
-  tk = String(tk || "").toUpperCase();
-  if (tk === "SPECIAL_PAGE") return true;
-  if (lr === "SAMANYA") return tk === "SAMANYA";
-  return tk === "MARMAGYA" || tk === "KARMKANDI" || tk === "";
-}
-function kkFilteredSections() {
-  var lr = kkState.user ? String(kkState.user.selected_track || "MARMAGYA") : "MARMAGYA";
-  return kkState.sections.filter(function(s) { return kkTrackAllow(lr, s.track_type); });
-}
-function kkLastUnlockedK() {
-  var lp = kkState.user ? Number(kkState.user.last_passed_quiz || 0) : 0;
-  var m = 1;
-  kkFilteredSections().forEach(function(s) {
-    var k = Number(s.khand_number || 1);
-    if (k === 1 || lp >= (k - 1)) { if (k > m) m = k; }
-  });
-  return m;
-}
-function kkIsLocked(k) {
-  var lp = kkState.user ? Number(kkState.user.last_passed_quiz || 0) : 0;
-  return (k > 1 && lp < (k - 1));
-}
-function kkGetRules() { return (kkState.appConfig && kkState.appConfig.rules) || {}; }
-function kkGetFeatures() { return (kkState.appConfig && kkState.appConfig.features) || {}; }
-
-// ============ API CALL ============
-function kkApi(params, method) {
-  var body = new URLSearchParams(params);
-  if (kkState.token && !params.token) body.set("token", kkState.token);
-  return fetch(KK_API_URL, { method: method || "POST", body: body.toString(), headers: { "Content-Type": "application/x-www-form-urlencoded" } })
-    .then(function(r) { return r.json(); })
-    .catch(function() { kkMsg("नेटवर्क त्रुटि।"); return { status: "error", message: "नेटवर्क त्रुटि" }; });
-}
-
-// ============ LOGIN / SYNC ============
-function kkAppLogin() {
-  var em = document.getElementById("kk-inp-email").value.trim();
-  var pw = document.getElementById("kk-inp-pass").value;
-  if (!em || !pw) { kkMsg("ईमेल व पासवर्ड लिखें।"); return; }
-  kkApi({ action: "learner_login", email: em, password: pw }).then(function(d) {
-    if (d && d.status === "success") {
-      kkState.token = d.token || "";
-      try { localStorage.setItem("kk_token", kkState.token); } catch (e) {}
-      kkMsg("लॉगिन सफल।", true);
-      kkApplyBundle(d);
-    } else {
-      kkMsg((d && d.message) ? d.message : "लॉगिन असफल।");
-    }
-  });
-}
-
-function kkSync() {
-  if (!kkState.token) return;
-  kkApi({ action: "check_sync", token: kkState.token }, "GET").then(function(d) {
-    if (d && d.status === "success") kkApplyBundle(d);
-    else if (d && d.message) kkMsg(d.message);
-  });
-}
-
-function kkApplyBundle(d) {
-  kkState.user = d.user;
-  kkState.sections = d.sections_data || [];
-  kkState.appConfig = d.app_config || null;
-  try {
-    localStorage.setItem("kk_token", kkState.token || "");
-    localStorage.setItem("kk_cached_bundle", JSON.stringify(d));
-  } catch (e) {}
-  var b = document.getElementById("kk-banner-bar");
-  if (d.app_config && d.app_config.notification && d.app_config.notification.active && d.app_config.notification.message) {
-    b.style.display = "block"; b.textContent = "📢 " + d.app_config.notification.message;
-  } else b.style.display = "none";
-  document.getElementById("kk-login-card").style.display = "none";
-  document.getElementById("kk-bottom-nav").style.display = "grid";
-  document.getElementById("kk-hdr-acts").style.display = "flex";
-  kkLoadNotifs();
-  kkOpenTab("home");
-}
-
-function kkAppLogout() {
-  kkState.token = ""; kkState.user = null;
-  try { localStorage.removeItem("kk_token"); } catch (e) {}
-  document.getElementById("kk-hdr-acts").style.display = "none";
-  document.getElementById("kk-bottom-nav").style.display = "none";
-  document.getElementById("kk-login-card").style.display = "block";
-  ["home","study","quiz","shodh","progress","queries","settings"].forEach(function(t) {
-    var v = document.getElementById("kk-view-" + t); if (v) v.classList.add("hidden");
-  });
-}
-
-// ============ TAB NAVIGATION ============
-function kkOpenTab(tab) {
-  ["home","study","quiz","shodh","progress","queries","settings"].forEach(function(t) {
-    var v = document.getElementById("kk-view-" + t);
-    var n = document.getElementById("kk-nav-" + t);
-    if (v) v.classList.toggle("hidden", t !== tab);
-    if (n) n.classList.toggle("on", t === tab);
-  });
-  if (tab === "study") kkPopulateStudy();
-  if (tab === "quiz") kkPopulateQuizSel();
-  if (tab === "shodh") kkPopulateShodhSel();
-  if (tab === "progress") kkRenderProgress();
-  if (tab === "queries") kkLoadMyQueries();
-  if (tab === "settings") kkFillSettings();
-}
-
-// ============ STUDY ============
-function kkPopulateStudy() {
-  var sel = document.getElementById("kk-study-sec-sel"); sel.innerHTML = "";
-  var fs = kkFilteredSections(), lastK = kkLastUnlockedK();
-  fs.forEach(function(s) {
-    var k = Number(s.khand_number || 1);
-    var o = document.createElement("option");
-    o.value = s.id;
-    o.textContent = (kkIsLocked(k) ? "🔒 " : "") + "खण्ड " + k + " — " + (s.title || "");
-    if (k === lastK) o.selected = true;
-    sel.appendChild(o);
-  });
-  kkRenderStudy();
-}
-function kkRenderStudy() {
-  var id = Number(document.getElementById("kk-study-sec-sel").value || 0);
-  var sec = kkFilteredSections().find(function(s) { return Number(s.id) === id; });
-  var box = document.getElementById("kk-study-body");
-  if (!sec) { box.innerHTML = "सामग्री उपलब्ध नहीं।"; return; }
-  var k = Number(sec.khand_number || 1);
-  if (kkIsLocked(k)) { box.innerHTML = "यह खण्ड लॉक है — पिछला क्विज़ उत्तीर्ण करें।"; return; }
-  var chs = sec.chapters || [];
-  box.innerHTML = chs.length ? ("<h4 style='margin:0 0 8px;color:var(--accent);'>" + (chs[0].title || "") + "</h4>" + (chs[0].content_html || "")) : "अध्याय उपलब्ध नहीं।";
-}
-
-// ============ QUIZ ============
-function kkPopulateQuizSel() {
-  var sel = document.getElementById("kk-quiz-sec-sel"); sel.innerHTML = "";
-  var fs = kkFilteredSections(), lastK = kkLastUnlockedK();
-  fs.forEach(function(s) {
-    var k = Number(s.khand_number || 1);
-    var o = document.createElement("option");
-    o.value = s.id;
-    o.textContent = "खण्ड " + k + " — " + (s.title || "") + " (" + Math.max(70, Number(s.passing_percent || 70)) + "%)";
-    if (k === lastK) o.selected = true;
-    sel.appendChild(o);
-  });
-  kkInitQuiz();
-}
-function kkInitQuiz() {
-  var id = Number(document.getElementById("kk-quiz-sec-sel").value || 0);
-  var sec = kkFilteredSections().find(function(s) { return Number(s.id) === id; });
-  var lock = document.getElementById("kk-quiz-lock");
-  var k = sec ? Number(sec.khand_number || 1) : 1;
-  var lp = kkState.user ? Number(kkState.user.last_passed_quiz || 0) : 0;
-  var rules = kkGetRules();
-  var lockDays = rules.quiz_lock_days || 5;
-
-  if (lp >= k) {
-    lock.style.display = "block"; lock.textContent = "खण्ड " + k + " की परीक्षा उत्तीर्ण हो चुकी व लॉक है।";
-    document.getElementById("kk-quiz-box").innerHTML = ""; return;
-  }
-  if (k > 1 && lp >= (k - 1)) {
-    var lqd = kkState.user && kkState.user.last_quiz_date ? new Date(kkState.user.last_quiz_date) : null;
-    var days = lqd ? (Date.now() - lqd.getTime()) / 86400000 : 999;
-    if (days < lockDays) {
-      lock.style.display = "block";
-      lock.textContent = "अगला क्विज़ " + lockDays + " दिन बाद अनलॉक (लगभग " + Math.ceil(lockDays - days) + " दिन शेष)।";
-      document.getElementById("kk-quiz-box").innerHTML = ""; return;
-    }
-  }
-  lock.style.display = "none";
-
-  var pool = (sec && Array.isArray(sec.mcq)) ? sec.mcq.slice() : [];
-  var seen = {}, uniq = [];
-  pool.forEach(function(q) { if (q && q.id && !seen[q.id]) { seen[q.id] = true; uniq.push(q); } });
-  for (var i = uniq.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = uniq[i]; uniq[i] = uniq[j]; uniq[j] = t; }
-  var maxQ = sec ? Number(sec.quiz_questions_per_attempt || 45) : 45;
-  kkState.qList = uniq.slice(0, maxQ);
-  kkState.qIdx = 0; kkState.qPicked = {}; kkState.curSecId = id;
-  kkRenderQuizQ();
-}
-function kkRenderQuizQ() {
-  var box = document.getElementById("kk-quiz-box");
-  var item = kkState.qList[kkState.qIdx];
-  if (!item) { box.innerHTML = "प्रश्न उपलब्ध नहीं।"; return; }
-  var chosen = kkState.qPicked[item.id] || "", locked = (chosen !== "");
-  var opts = ["A","B","C","D"].map(function(k) {
-    var cls = "opt-box" + (locked ? " locked-opt" : "") + (locked ? (k === item.answer ? " ok-ans" : (k === chosen ? " bad-ans" : "")) : "");
-    return '<button type="button" class="' + cls + '" ' + (locked ? 'disabled' : '') + ' onclick="kkPickQ(' + item.id + ',\'' + k + '\')"><b>' + k + '.</b> ' + ((item.options && item.options[k]) || "") + '</button>';
-  }).join("");
-  var fb = locked ? ('<div class="msg-box ' + (chosen === item.answer ? "msg-ok" : "msg-err") + '">आपका उत्तर: <b>' + chosen + '</b> | सही: <b>' + item.answer + '</b>' + (item.explanation ? '<br>' + item.explanation : '') + '</div>') : "";
-  box.innerHTML = '<div><b>प्रश्न ' + (kkState.qIdx + 1) + ' / ' + kkState.qList.length + '</b></div><p><b>' + (item.question || "") + '</b></p>' + opts + fb;
-
-  var keys = Object.keys(kkState.qPicked), ok = 0;
-  keys.forEach(function(idk) {
-    var f = kkState.qList.find(function(x) { return String(x.id) === String(idk); });
-    if (f && String(f.answer || "").toUpperCase() === String(kkState.qPicked[idk]).toUpperCase()) ok++;
-  });
-  var pct = keys.length ? Math.round((ok / keys.length) * 100) : 0;
-  document.getElementById("kk-q-num").textContent = (kkState.qIdx + 1) + "/" + kkState.qList.length;
-  document.getElementById("kk-q-ok").textContent = ok;
-  document.getElementById("kk-q-pct").textContent = pct + "%";
-
-  var isLast = (kkState.qIdx === kkState.qList.length - 1);
-  var passReq = secPassReq();
-  document.getElementById("kk-q-next-btn").disabled = (!locked || isLast);
-  document.getElementById("kk-q-sub-btn").disabled = !(isLast && locked && keys.length === kkState.qList.length && pct >= passReq);
-}
-function secPassReq() {
-  var id = Number(document.getElementById("kk-quiz-sec-sel").value || 0);
-  var sec = kkFilteredSections().find(function(s) { return Number(s.id) === id; });
-  return sec ? Math.max(70, Number(sec.passing_percent || 70)) : 70;
-}
-function kkPickQ(qid, optK) { if (kkState.qPicked[qid]) return; kkState.qPicked[qid] = optK; kkRenderQuizQ(); }
-function kkQuizNext() {
-  var item = kkState.qList[kkState.qIdx];
-  if (!item || !kkState.qPicked[item.id]) return;
-  if (kkState.qIdx < kkState.qList.length - 1) { kkState.qIdx++; kkRenderQuizQ(); }
-}
-function kkQuizSubmit() {
-  if (!kkState.user) return;
-  var body = new URLSearchParams();
-  body.set("action", "submit_quiz");
-  body.set("token", kkState.token);
-  body.set("section_id", String(kkState.curSecId));
-  kkState.qList.forEach(function(q) {
-    body.append("q_ids[]", String(q.id));
-    if (kkState.qPicked[q.id]) body.append("ans[" + q.id + "]", kkState.qPicked[q.id]);
-  });
-  fetch(KK_API_URL, { method: "POST", body: body.toString(), headers: { "Content-Type": "application/x-www-form-urlencoded" } })
-    .then(function(r) { return r.json(); })
-    .then(function(d) {
-      kkMsg((d && d.message) ? d.message : "परिणाम अपडेट हुआ।", d && d.status === "success");
-      if (d && d.user) kkState.user = d.user;
-      kkSync();
-    });
-}
-
-// ============ SHODH ============
-function kkPopulateShodhSel() {
-  var sel = document.getElementById("kk-shodh-sec-sel"); sel.innerHTML = "";
-  var fs = kkFilteredSections(), lastK = kkLastUnlockedK();
-  fs.forEach(function(s) {
-    var k = Number(s.khand_number || 1);
-    var o = document.createElement("option");
-    o.value = s.id; o.textContent = "खण्ड " + k + " शोध";
-    if (k === lastK) o.selected = true;
-    sel.appendChild(o);
-  });
-  kkPopulateShodh();
-}
-function kkPopulateShodh() {
-  var id = Number(document.getElementById("kk-shodh-sec-sel").value || 0);
-  var sec = kkFilteredSections().find(function(s) { return Number(s.id) === id; });
-  var lock = document.getElementById("kk-shodh-lock");
-  var k = sec ? Number(sec.khand_number || 1) : 1;
-  var lp = kkState.user ? Number(kkState.user.last_passed_quiz || 0) : 0;
-  var rules = kkGetRules();
-  var shodhPct = rules.shodh_qualify_percent || 90;
-
-  if (lp < k) { lock.style.display = "block"; lock.textContent = "खण्ड " + k + " का क्विज़ उत्तीर्ण करें।"; }
-  else { lock.style.display = "none"; }
-
-  var sel = document.getElementById("kk-shodh-topic-sel"); sel.innerHTML = "";
-  var topics = (sec && Array.isArray(sec.shodh_topics)) ? sec.shodh_topics : [];
-  topics.forEach(function(t) {
-    var o = document.createElement("option");
-    o.value = t.id; o.textContent = "[" + (t.topic_code || "") + "] " + (t.title || "");
-    sel.appendChild(o);
-  });
-  kkRenderShodhTopic();
-}
-function kkRenderShodhTopic() {
-  var id = Number(document.getElementById("kk-shodh-topic-sel").value || 0);
-  var secId = Number(document.getElementById("kk-shodh-sec-sel").value || 0);
-  var sec = kkFilteredSections().find(function(s) { return Number(s.id) === secId; });
-  var t = (sec && sec.shodh_topics || []).find(function(x) { return Number(x.id) === id; });
-  document.getElementById("kk-shodh-q-detail").innerHTML = t ? ("<b>" + (t.title || "") + "</b><p>" + (t.question || "") + "</p>") : "शोध प्रश्न उपलब्ध नहीं।";
-  var st = kkState.user && kkState.user.latest_shodh ? String(kkState.user.latest_shodh.status || "").toUpperCase() : "";
-  document.getElementById("kk-shodh-ans-btn").disabled = !(st === "PENDING");
-}
-function kkShodhAction(mode) {
-  if (!kkState.user) return;
-  var secId = Number(document.getElementById("kk-shodh-sec-sel").value || 0);
-  var sec = kkFilteredSections().find(function(s) { return Number(s.id) === secId; });
-  var tid = Number(document.getElementById("kk-shodh-topic-sel").value || 0);
-  var t = (sec && sec.shodh_topics || []).find(function(x) { return Number(x.id) === tid; }) || {};
-  var k = sec ? Number(sec.khand_number || 1) : 1;
-  kkApi({
-    action: "submit_shodh", shodh_mode: mode, topic_id: String(tid),
-    khand_number: String(k), file_url_1: document.getElementById("kk-shodh-url1").value.trim()
-  }).then(function(d) {
-    kkMsg((d && d.message) ? d.message : "शोध अपडेट हुआ।", d && d.status === "success");
-    kkSync();
-  });
-}
-
-// ============ PROGRESS ============
-function kkRenderProgress() {
-  var u = kkState.user || {};
-  var items = [
-    ["📖 वर्तमान खण्ड", "खण्ड " + Math.min(17, Number(u.last_passed_quiz || 0) + 1)],
-    ["✅ उत्तीर्ण खण्ड", "खण्ड " + (u.last_passed_quiz || 0)],
-    ["🎯 प्राप्तांक", (u.last_score || 0) + " / 45"],
-    ["📈 प्रतिशत", (u.last_quiz_percent || 0) + "%"],
-    ["📊 औसत प्रतिशत", (u.running_average || 0) + "%"],
-    ["📜 सिद्ध शोध", String(u.total_approved_shodh || 0)],
-    ["⏳ शेष खण्ड", String(Math.max(0, 17 - (u.last_passed_quiz || 0)))],
-    ["👑 उपाधि", String(u.earned_title || "अध्येता")]
-  ];
-  document.getElementById("kk-progress-stats").innerHTML = items.map(function(p) {
-    return '<div class="shortcut-btn"><div style="font-size:12px;color:var(--muted);">' + p[0] + '</div><div style="font-size:16px;margin-top:4px;">' + p[1] + '</div></div>';
-  }).join("");
-}
-
-// ============ QUERIES ============
-function kkSendQuery() {
-  var q = document.getElementById("kk-query-text").value.trim();
-  if (!q) { kkMsg("प्रश्न लिखें।"); return; }
-  kkApi({ action: "ask_query", question_text: q }).then(function(d) {
-    kkMsg((d && d.message) ? d.message : "भेजा गया।", d && d.status === "success");
-    if (d && d.status === "success") document.getElementById("kk-query-text").value = "";
-    kkLoadMyQueries();
-  });
-}
-function kkLoadMyQueries() {
-  kkApi({ action: "get_my_query" }, "GET").then(function(d) {
-    var box = document.getElementById("kk-my-queries");
-    if (!d || !d.queries) { box.innerHTML = ""; return; }
-    box.innerHTML = d.queries.map(function(q) {
-      return '<div class="msg-box msg-info" style="margin-top:8px;"><b>प्रश्न:</b> ' + (q.question_text || "") + '<br><b>स्थिति:</b> ' + (q.status || "PENDING") + (q.answer_text ? '<br><b>उत्तर:</b> ' + q.answer_text : '') + '</div>';
-    }).join("");
-  });
-}
-
-// ============ SETTINGS ============
-function kkFillSettings() {
-  if (!kkState.user) return;
-  document.getElementById("kk-set-name").value = kkState.user.full_name || "";
-  document.getElementById("kk-set-track").value = kkState.user.selected_track || "MARMAGYA";
-  try { document.getElementById("kk-set-theme").value = localStorage.getItem("kk_portal_theme") || "LIGHT"; } catch (e) {}
-}
-function kkSaveSettings() {
-  kkApi({
-    action: "update_profile",
-    full_name: document.getElementById("kk-set-name").value.trim(),
-    selected_track: document.getElementById("kk-set-track").value,
-    theme_mode: document.getElementById("kk-set-theme").value
-  }).then(function(d) {
-    kkMsg((d && d.message) ? d.message : "अपडेट हुआ।", d && d.status === "success");
-    if (d && d.user) kkState.user = d.user;
-    try { localStorage.setItem("kk_portal_theme", document.getElementById("kk-set-theme").value); } catch (e) {}
-  });
-}
-function kkRequestReset(rt) {
-  kkApi({ action: "request_reset", reset_type: rt, target_khand: "ALL" }).then(function(d) {
-    kkMsg((d && d.message) ? d.message : "अनुरोध भेजा।", d && d.status === "success");
-  });
-}
-
-// ============ NOTIFICATIONS ============
-function kkLoadNotifs() {
-  kkApi({ action: "get_push_notifications" }, "GET").then(function(d) {
-    kkState.notifs = (d && d.notifications) || [];
-    var b = document.getElementById("kk-bell-badge");
-    if (kkState.notifs.length) { b.style.display = "inline-block"; b.textContent = kkState.notifs.length; }
-    else b.style.display = "none";
-  });
-}
-function kkToggleNotif() {
-  var p = document.getElementById("kk-notif-panel");
-  if (!p.classList.contains("hidden")) { p.classList.add("hidden"); return; }
-  p.innerHTML = kkState.notifs.length ? kkState.notifs.map(function(n) {
-    return '<div class="notif-item"><b>' + (n.title || "सूचना") + '</b><br>' + (n.message || "") + '</div>';
-  }).join("") : '<div class="notif-item">कोई सूचना नहीं।</div>';
-  p.classList.remove("hidden");
-}
-
-// ============ INIT ============
-window.addEventListener("load", function() {
-  try {
-    var t = localStorage.getItem("kk_token");
-    if (t) { kkState.token = t; kkSync(); }
-  } catch (e) {}
-});
+function kkApplyLiveTheme(modeVal) { var m = String(modeVal || "LIGHT").toUpperCase(); if (m !== "DARK" && m !== "AUTO") m = "LIGHT"; document.documentElement.setAttribute("data-theme", m); var badge = document.getElementById("kk-theme-badge"); if (badge) badge.textContent = m; try { localStorage.setItem("kk_portal_theme", m); } catch (e) {} }
+function kkShowPassHint(id1, id2, hintId) { var p1 = document.getElementById(id1); var p2 = document.getElementById(id2); var hEl = document.getElementById(hintId); if (!p1 || !hEl) return; var v1 = p1.value || ""; var v2 = p2 ? (p2.value || "") : ""; var lenOk = v1.length >= 6; var hasNumOrSym = /[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(v1); var matchOk = (!p2 || v2 === "" || v1 === v2); var msg = "हिन्ट: न्यूनतम 6 अक्षर (" + (lenOk ? "✓ पूरा" : "✗ कम है") + ") | अंक या चिह्न (" + (hasNumOrSym ? "✓ है" : "सुझावित") + ")"; if (p2 && v2 !== "") msg += " | दोनों बॉक्स (" + (v1 === v2 ? "✓ समान हैं" : "✗ मेल नहीं खाते") + ")"; hEl.textContent = msg; hEl.style.color = (lenOk && matchOk) ? "#1b5e20" : "#b71c1c"; }
+function kkValidateRegisterForm() { var p1 = document.getElementById("kk-reg-pass1"); var p2 = document.getElementById("kk-reg-pass2"); if (!p1 || !p2) return true; if (p1.value.length < 6) { alert("पासवर्ड कम से कम 6 अक्षरों का होना अनिवार्य है।"); p1.focus(); return false; } if (p1.value !== p2.value) { alert("दोनों पासवर्ड बॉक्स एक समान होने चाहिए।"); p2.focus(); return false; } return true; }
+function kkSwitchAuth(mode) { var tabs = document.querySelectorAll('.auth-tab'); var boxes = document.querySelectorAll('.auth-box'); tabs.forEach(function(t) { t.classList.remove('active'); }); boxes.forEach(function(b) { b.classList.remove('active'); }); var activeTab = document.querySelector('.auth-tab[onclick*="' + mode + '"]'); if (activeTab) activeTab.classList.add('active'); var activeBox = document.getElementById('auth-' + mode); if (activeBox) activeBox.classList.add('active'); }
+function kkToggleContactAuth() { var sel = document.getElementById("kk-contact-auth-mode"); var passBox = document.getElementById("kk-auth-pass-box"); var otpBox = document.getElementById("kk-auth-otp-box"); if (!sel || !passBox || !otpBox) return; if (sel.value === "otp") { passBox.style.display = "none"; otpBox.style.display = "block"; } else { passBox.style.display = "block"; otpBox.style.display = "none"; } }
+window.addEventListener("load", function() { kkToggleContactAuth(); var hash = window.location.hash; if (hash === '#auth-register') kkSwitchAuth('register'); else if (hash === '#auth-otp') kkSwitchAuth('otp'); else kkSwitchAuth('login'); });
 </script>
 </body>
 </html>
