@@ -27,11 +27,21 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Initialize Capacitor Android project
+      - name: Create package.json and install Capacitor
         run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "कर्मकाण्ड सीखें" "in.karmkandsikhen.app" --web-dir www
+          cat << 'EOF' > package.json
+          {
+            "name": "karmkand-sikhen",
+            "version": "1.0.0",
+            "description": "Karmkand Sikhen Android App",
+            "main": "index.js",
+            "scripts": {
+              "test": "echo \"ok\""
+            }
+          }
+          EOF
+          npm install @capacitor/core @capacitor/cli @capacitor/android --no-audit --no-fund
+          npx cap init "Karmkand Sikhen" "in.karmkandsikhen.app" --web-dir www
           npx cap add android
           npx cap copy android
 
