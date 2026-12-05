@@ -63,13 +63,17 @@ html { font-size: 16px; }
 
 body {
   margin: 0;
-  padding-bottom: 132px;
+  padding-bottom: 84px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 1rem;
   background: var(--bg-page);
   color: var(--text-main);
-  line-height: 1.52;
+  line-height: 1.5;
   transition: background 0.2s ease, color 0.2s ease;
+}
+
+body.reader-open {
+  padding-bottom: 12px;
 }
 
 .app-header {
@@ -90,10 +94,35 @@ body {
 .hdr-left {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
   flex: 1;
 }
+
+.left-nav-logo-btn {
+  background: linear-gradient(135deg, #fffdf5 0%, #ffe699 100%);
+  color: #470c0c;
+  border: 1.5px solid var(--gold);
+  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.left-nav-logo-btn.is-back {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffd97d;
+  font-size: 1.35rem;
+}
+
+.left-nav-logo-btn:active { transform: scale(0.95); }
 
 .hdr-ico-btn {
   background: rgba(255, 255, 255, 0.14);
@@ -105,7 +134,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.05rem;
+  font-size: 1rem;
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
@@ -113,23 +142,9 @@ body {
 
 .hdr-ico-btn:active { transform: scale(0.95); }
 
-.temple-mark {
-  background: linear-gradient(135deg, #fffdf5 0%, #ffe699 100%);
-  color: #470c0c;
-  border: 1.5px solid var(--gold);
-  border-radius: 8px;
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.15rem;
-  flex-shrink: 0;
-}
-
 .brand-stack { min-width: 0; }
 .brand-title {
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 800;
   color: #ffd97d;
   line-height: 1.15;
@@ -154,12 +169,12 @@ body {
 .container {
   max-width: 920px;
   margin: 0 auto;
-  padding: 10px 10px 28px;
+  padding: 10px 10px 24px;
 }
 
-.container.wide-mode {
+.container.wide-screen {
   max-width: 100%;
-  padding: 8px 6px 26px;
+  padding: 6px 5px 14px;
 }
 
 .banner-box {
@@ -167,7 +182,7 @@ body {
   border: 1px solid var(--gold);
   color: var(--text-main);
   border-radius: 8px;
-  padding: 7px 10px;
+  padding: 6px 10px;
   margin-bottom: 8px;
   font-size: 0.85rem;
   overflow: hidden;
@@ -206,7 +221,7 @@ html[data-theme="DARK"] .notifier-err { background: #361616; color: #ff9d9d; bor
   box-shadow: var(--shadow-sm);
 }
 
-.card.focus-wide {
+.card.compact-pad {
   padding: 8px 7px;
   border-radius: 10px;
 }
@@ -273,22 +288,20 @@ html[data-theme="DARK"] .notifier-err { background: #361616; color: #ff9d9d; bor
   border: 1.5px solid var(--border-color);
   border-bottom: 3px solid var(--btn-bg);
   border-radius: 12px;
-  padding: 14px 12px;
-  min-height: 78px;
+  padding: 13px 10px;
+  min-height: 76px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 6px;
+  gap: 5px;
   font-size: 0.88rem;
   font-weight: 800;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
-.home-tile-btn:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-1px); }
 .home-tile-btn:active:not(:disabled) { transform: scale(0.97); }
 .home-tile-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 .home-tile-btn .ht-ico { font-size: 1.3rem; line-height: 1.1; }
@@ -313,7 +326,7 @@ html[data-theme="DARK"] .home-tile-btn.gold-tile {
   color: #fff;
   border: 1px solid #5e0505;
   border-radius: 999px;
-  padding: 7px 13px;
+  padding: 7px 14px;
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
@@ -380,19 +393,33 @@ textarea { min-height: 78px; resize: vertical; }
 
 .khand-card.is-locked { opacity: 0.72; border-style: dashed; }
 
+/* केवल स्वाध्याय पाठ कार्ड (स्क्रीन के अनुसार ऑटो-फिट + निचला बार जुड़ा हुआ) */
+.reader-shell-card {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 68px);
+  box-shadow: var(--shadow-sm);
+}
+
 .reader-top-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
+  flex-shrink: 0;
 }
 
 .small-khand-pill {
   background: var(--bg-alt);
   border: 1px solid var(--gold);
   color: var(--accent);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 999px;
@@ -435,6 +462,32 @@ textarea { min-height: 78px; resize: vertical; }
   font-weight: 800;
   color: var(--accent);
   margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.reader-article-scroll {
+  background: var(--bg-soft);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  font-size: 1rem;
+  line-height: 1.66;
+}
+
+.reader-article-scroll img { max-width: 100%; height: auto; border-radius: 6px; }
+
+.reader-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 7px;
+  margin-top: 6px;
+  border-top: 1px solid var(--border-color);
+  flex-shrink: 0;
 }
 
 .article-scroll-area {
@@ -443,17 +496,10 @@ textarea { min-height: 78px; resize: vertical; }
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 9px;
-  height: auto;
   overflow-y: auto;
   font-size: 1rem;
   line-height: 1.65;
 }
-
-.article-scroll-area.reader-fit {
-  max-height: 62vh;
-}
-
-.article-scroll-area img { max-width: 100%; height: auto; border-radius: 6px; }
 
 .hud-box {
   display: flex;
@@ -506,8 +552,9 @@ html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; bord
   font-size: 0.85rem;
 }
 
-.sopaan-card {
-  background: linear-gradient(155deg, var(--bg-soft) 0%, var(--bg-alt) 100%);
+/* सीढ़ीनुमा प्रगति सोपान (नीचे से ऊपर → शिखर पर कर्मकाण्ड मर्मज्ञ) */
+.staircase-card {
+  background: linear-gradient(160deg, var(--bg-soft) 0%, var(--bg-alt) 100%);
   color: var(--text-main);
   border: 2px solid var(--gold);
   border-radius: 12px;
@@ -515,25 +562,36 @@ html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; bord
   margin-top: 10px;
 }
 
-.sopaan-track {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+.stairs-stack {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
-.sopaan-step {
+.stair-step {
   background: var(--bg-card);
   color: var(--text-main);
   border: 1px solid var(--border-color);
-  border-top: 3px solid var(--btn-bg);
-  border-radius: 9px;
-  padding: 9px;
-  font-size: 0.8rem;
+  border-left: 4px solid var(--btn-bg);
+  border-radius: 10px;
+  padding: 9px 11px;
+  box-shadow: var(--shadow-sm);
 }
 
+.stair-step.peak {
+  background: linear-gradient(135deg, #470c0c 0%, #7d1515 100%);
+  color: #ffd97d;
+  border: 2px solid var(--gold);
+  margin-left: 18%;
+}
+
+.stair-step.s3 { margin-left: 12%; }
+.stair-step.s2 { margin-left: 6%; }
+.stair-step.s1 { margin-left: 0; }
+
 .meter {
-  height: 8px;
+  height: 7px;
   background: var(--bg-alt);
   border: 1px solid var(--border-color);
   border-radius: 999px;
@@ -727,8 +785,7 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
 
 <header class="app-header">
   <div class="hdr-left">
-    <button type="button" class="hdr-ico-btn" id="kk-hdr-nav-btn" onclick="kkOnHeaderLeftClick()" title="साइड मेनू">☰</button>
-    <div class="temple-mark" aria-label="मन्दिर">⛩️</div>
+    <button type="button" class="left-nav-logo-btn" id="kk-hdr-nav-btn" onclick="kkOnHeaderLeftClick()" title="साइड मेनू">⛩️</button>
     <div class="brand-stack">
       <div class="brand-title">कर्मकाण्ड सीखें</div>
       <div class="brand-sub" id="kk-hdr-learner-track">अतिथि • सामान्य</div>
@@ -744,11 +801,11 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
   </div>
 </header>
 
-<!-- ऊपर-से-नीचे साइड मेनू ड्रॉअर -->
+<!-- साइड मेनू ड्रॉअर -->
 <div id="kk-drawer-bg" class="drawer-bg" onclick="if(event.target===this)kkCloseDrawer()">
   <aside class="drawer-panel">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-      <b style="color:var(--accent);">साइड मेनू</b>
+      <b style="color:var(--accent);">⛩️ कर्मकाण्ड सीखें</b>
       <button type="button" class="close-x" onclick="kkCloseDrawer()">×</button>
     </div>
     <div id="kk-drawer-items" style="display:flex;flex-direction:column;gap:6px;"></div>
@@ -843,7 +900,7 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
   </div>
 </div>
 
-<!-- पॉपअप सूचना मोडल (सामान्य ऑटोमैटिक आकार) -->
+<!-- पॉपअप मोडल -->
 <div id="kk-popup-bg" class="modal-bg" onclick="if(event.target===this)kkClosePopupModal()">
   <div class="modal-panel" style="width:auto;min-width:250px;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
@@ -855,7 +912,7 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
   </div>
 </div>
 
-<!-- प्रोमो सूचना मोडल (बड़ा कार्ड) -->
+<!-- प्रोमो मोडल -->
 <div id="kk-promo-bg" class="modal-bg" onclick="if(event.target===this)kkClosePromoModal()">
   <div class="modal-panel promo-large">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border-color);">
@@ -913,35 +970,36 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
 
   <!-- स्वाध्याय: १६ खण्डों के कार्ड -->
   <section id="scr-study" style="display:none;">
-    <div class="card focus-wide">
+    <div class="card compact-pad">
       <div id="study-khand-cards" class="khand-grid"></div>
     </div>
   </section>
 
-  <!-- पाठ / विशेष खण्ड वाचन -->
+  <!-- स्वाध्याय पाठ कार्ड (केवल इसी पेज पर नीचे अगला-पिछला व पेज संख्या दिखेगी और फुटर नेविगेशन छुपेगा) -->
   <section id="scr-reader" style="display:none;">
-    <div class="card focus-wide">
+    <div class="reader-shell-card">
       <div class="reader-top-strip">
         <span class="small-khand-pill" id="reader-khand-chip">खण्ड १</span>
         <div class="font-step-controls">
-          <button type="button" class="font-step-btn" onclick="kkStepFontSize(-1)" title="फॉन्ट छोटा करें">−</button>
-          <button type="button" class="font-step-btn" onclick="kkStepFontSize(1)" title="फॉन्ट बड़ा करें">+</button>
+          <button type="button" class="font-step-btn" onclick="kkStepReaderFont(-1)" title="फॉन्ट छोटा करें">−</button>
+          <button type="button" class="font-step-btn" onclick="kkStepReaderFont(1)" title="फॉन्ट बड़ा करें">+</button>
         </div>
       </div>
       <div class="chapter-title-bar" id="reader-chapter-title">अध्याय</div>
-      <div id="reader-scroll-body" class="article-scroll-area reader-fit"></div>
+      <div id="reader-scroll-body" class="reader-article-scroll"></div>
+      <div class="reader-card-footer">
+        <button type="button" class="pill-btn dark" id="sp-prev" onclick="kkStepReader(-1)">← पिछला</button>
+        <span style="font-size:0.82rem;font-weight:800;color:var(--accent);" id="sp-info">1 / 1</span>
+        <button type="button" class="pill-btn" id="sp-next" onclick="kkStepReader(1)">अगला →</button>
+      </div>
     </div>
   </section>
 
   <!-- होम पेज से खुलने वाला वर्तमान अनलॉक क्विज़ -->
   <section id="scr-home-quiz" style="display:none;">
-    <div class="card focus-wide">
+    <div class="card compact-pad">
       <div class="reader-top-strip">
-        <span class="small-khand-pill" id="hq-khand-label">वर्तमान खण्ड १</span>
-        <div class="font-step-controls">
-          <button type="button" class="font-step-btn" onclick="kkStepFontSize(-1)" title="फॉन्ट छोटा करें">−</button>
-          <button type="button" class="font-step-btn" onclick="kkStepFontSize(1)" title="फॉन्ट बड़ा करें">+</button>
-        </div>
+        <span class="small-khand-pill" id="hq-khand-label">वर्त्तमान खण्ड १</span>
       </div>
       <div class="chapter-title-bar" id="hq-khand-name">खण्ड नाम</div>
       <div id="hq-start-wrap" style="margin-bottom:8px;">
@@ -955,30 +1013,30 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
         </div>
         <div id="hq-q-card"></div>
         <div class="btn-row" style="justify-content:space-between;margin-top:8px;">
-          <button type="button" class="pill-btn gold" id="hq-next-btn" onclick="kkHomeQuizNext()" disabled>अगला प्रश्न →</button>
-          <button type="button" class="pill-btn" id="hq-submit-btn" onclick="kkHomeQuizSubmit()" disabled>परिणाम सबमिट करें</button>
+          <button type="button" class="pill-btn" id="hq-next-btn" onclick="kkHomeQuizNext()" disabled>अगला प्रश्न →</button>
+          <button type="button" class="pill-btn gold" id="hq-submit-btn" onclick="kkHomeQuizSubmit()" disabled>परिणाम सबमिट करें</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- फुटर / साइडमेनू वाला आत्ममूल्यांकन पेज -->
+  <!-- फुटर / साइडमेनू वाला आत्ममूल्यांकन पेज (सबसे ऊपर आरम्भ करें, नीचे सभी परीक्षा विवरण, और रिसेट अनुरोध बटन) -->
   <section id="scr-quiz" style="display:none;">
-    <div class="card focus-wide">
+    <div class="card compact-pad">
       <div class="btn-row" style="margin-bottom:8px;">
         <button type="button" class="pill-btn gold" onclick="kkOpenHomeCurrentQuiz()">▶ आरम्भ करें</button>
         <button type="button" class="pill-btn dark" id="btn-quiz-reset-req" onclick="kkRequestQuizResetConditional()" disabled>क्विज़ रिसेट अनुरोध</button>
       </div>
-      <div id="quiz-all-summary-box" class="article-scroll-area reader-fit"></div>
+      <div id="quiz-all-summary-box" class="article-scroll-area" style="max-height:66vh;"></div>
     </div>
   </section>
 
-  <!-- मर्मज्ञ / शोध पेज -->
+  <!-- मर्मज्ञ / शोध पेज (सीढ़ीनुमा प्रगति सोपान) -->
   <section id="scr-shodh" style="display:none;">
     <div class="card">
       <div class="two-kv-grid" id="shodh-status-kv"></div>
       <div class="btn-row" style="margin-top:8px;">
-        <button type="button" class="pill-btn dark" onclick="kkSendRequest('SHODH_RESET')">रिसेट अनुरोध</button>
+        <button type="button" class="pill-btn dark" onclick="kkSendRequest('SHODH_RESET')">शोध पुनरावृत्ति अनुरोध</button>
       </div>
     </div>
     <div id="shodh-sopaan-slot"></div>
@@ -986,7 +1044,7 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
 
   <!-- जिज्ञासा पेज -->
   <section id="scr-chat" style="display:none;">
-    <div class="card focus-wide">
+    <div class="card compact-pad">
       <label>क्षेत्र / शाखा</label>
       <input type="text" id="inp-chat-region" placeholder="अपना क्षेत्र या शाखा">
       <label>प्रश्न</label>
@@ -1043,7 +1101,7 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
       </select>
 
       <label>फॉन्ट साइज परिवर्तन</label>
-      <select id="sel-set-font" onchange="kkChangeFontSize(this.value)">
+      <select id="sel-set-font" onchange="kkChangeGlobalFontSize(this.value)">
         <option value="14">छोटा (14px)</option>
         <option value="16" selected>सामान्य (16px)</option>
         <option value="18">बड़ा (18px)</option>
@@ -1066,15 +1124,8 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
   </section>
 </main>
 
-<!-- अगला-पिछला व पेज संख्या बार (फुटर के ऊपर स्थिर) -->
-<div id="kk-sticky-pager" class="sticky-page-bar">
-  <button type="button" class="pill-btn dark" id="sp-prev" onclick="kkStepReader(-1)">← पिछला</button>
-  <span style="font-size:0.8rem;font-weight:700;color:var(--text-muted);" id="sp-info">1 / 1</span>
-  <button type="button" class="pill-btn gold" id="sp-next" onclick="kkStepReader(1)">अगला →</button>
-</div>
-
-<!-- स्थिर फुटर नेविगेशन -->
-<nav class="footer-nav" aria-label="मुख्य नेविगेशन">
+<!-- स्थिर फुटर नेविगेशन (स्वाध्याय पाठ खुलने पर छुप जाता है) -->
+<nav class="footer-nav" id="kk-footer-nav" aria-label="मुख्य नेविगेशन">
   <button type="button" class="fnav-btn active" id="fnav-home" onclick="kkGo('home')"><span class="ico">🏛️</span><span>होम</span></button>
   <button type="button" class="fnav-btn" id="fnav-study" onclick="kkGo('study')"><span class="ico">📖</span><span>स्वाध्याय</span></button>
   <button type="button" class="fnav-btn" id="fnav-quiz" onclick="kkGo('quiz')"><span class="ico">📝</span><span>आत्ममूल्यांकन</span></button>
@@ -1113,11 +1164,11 @@ var kkState = {
   config: null,
   readerItems: [],
   readerIdx: 0,
+  readerFontPx: 16,
   hqSec: null,
   hqBank: [],
   hqIdx: 0,
   hqPicked: {},
-  hqStarted: false,
   pendingTrackCode: "",
   notifierTimer: null,
   popupShown: false,
@@ -1196,11 +1247,13 @@ function kkUpdateHeaderLeftButton() {
   var btn = document.getElementById("kk-hdr-nav-btn");
   if (!btn) return;
   if (kkState.screen === "home") {
-    btn.textContent = "☰";
+    btn.textContent = "⛩️";
     btn.title = "साइड मेनू";
+    btn.classList.remove("is-back");
   } else {
     btn.textContent = "←";
     btn.title = "पीछे जाएं";
+    btn.classList.add("is-back");
   }
 }
 
@@ -1226,8 +1279,6 @@ function kkNavigateBack() {
     kkGo(prev, true);
   } else if (kkState.screen !== "home") {
     kkGo("home", true);
-  } else if (navigator.app && typeof navigator.app.exitApp === "function") {
-    navigator.app.exitApp();
   }
 }
 
@@ -1277,7 +1328,7 @@ function kkConfirmLogoutNow() {
   kkCloseLogoutConfirm();
   kkState.token = "";
   kkState.user = null;
-  try { localStorage.removeItem("kk_tok"); } catch (e) {}
+  try { sessionStorage.removeItem("kk_sess_tok"); } catch (e) {}
   kkRenderAll();
   document.getElementById("chat-threads-box").innerHTML = "";
   kkShowNotifier("लॉगआउट हो गया है।", true);
@@ -1350,7 +1401,7 @@ function kkDoLogin() {
       kkState.token = res.token || "";
       kkState.user = res.user || null;
       if (Array.isArray(res.sections_data) && res.sections_data.length > 0) kkState.sections = res.sections_data;
-      try { localStorage.setItem("kk_tok", kkState.token); } catch (e) {}
+      try { sessionStorage.setItem("kk_sess_tok", kkState.token); } catch (e) {}
       kkSaveBiometricCreds(em, pw);
       kkCloseAuth();
       kkRenderAll();
@@ -1359,6 +1410,28 @@ function kkDoLogin() {
     } else {
       kkShowNotifier((res && res.message) || "लॉगिन असफल।", false);
     }
+  });
+}
+
+function kkRequestDeviceBiometricVerification() {
+  return new Promise(function(resolve) {
+    if (window.PublicKeyCredential && navigator.credentials && typeof navigator.credentials.get === "function") {
+      try {
+        var challenge = new Uint8Array(16);
+        if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(challenge);
+        navigator.credentials.get({
+          publicKey: {
+            challenge: challenge,
+            timeout: 30000,
+            userVerification: "required"
+          }
+        }).then(function() { resolve(true); }).catch(function() {
+          resolve(window.confirm("डिवाइस बायोमीट्रिक / स्क्रीन लॉक सत्यापन की पुष्टि करें।"));
+        });
+        return;
+      } catch (e) {}
+    }
+    resolve(window.confirm("डिवाइस बायोमीट्रिक / फिंगर स्कैन सत्यापन की पुष्टि करें।"));
   });
 }
 
@@ -1371,19 +1444,26 @@ function kkTryBiometricLogin() {
   } catch (e) {}
   if (!enabled) { kkShowNotifier("सेटिंग में बायोमीट्रिक लॉगिन ऑन करें।", false); return; }
   if (!bEmail || !bPass) { kkShowNotifier("पहले ईमेल और पासवर्ड से लॉगिन करें।", false); return; }
-  kkApi({ action: "learner_login", email: bEmail, password: bPass }, "POST").then(function(res) {
-    if (res && res.status === "success") {
-      kkState.token = res.token || "";
-      kkState.user = res.user || null;
-      if (Array.isArray(res.sections_data) && res.sections_data.length > 0) kkState.sections = res.sections_data;
-      try { localStorage.setItem("kk_tok", kkState.token); } catch (e) {}
-      kkCloseAuth();
-      kkRenderAll();
-      kkLoadQueries();
-      kkShowNotifier("बायोमीट्रिक लॉगिन सफल!", true);
-    } else {
-      kkShowNotifier((res && res.message) || "बायोमीट्रिक लॉगिन असफल।", false);
+
+  kkRequestDeviceBiometricVerification().then(function(verified) {
+    if (!verified) {
+      kkShowNotifier("बायोमीट्रिक सत्यापन रद्द किया गया।", false);
+      return;
     }
+    kkApi({ action: "learner_login", email: bEmail, password: bPass }, "POST").then(function(res) {
+      if (res && res.status === "success") {
+        kkState.token = res.token || "";
+        kkState.user = res.user || null;
+        if (Array.isArray(res.sections_data) && res.sections_data.length > 0) kkState.sections = res.sections_data;
+        try { sessionStorage.setItem("kk_sess_tok", kkState.token); } catch (e) {}
+        kkCloseAuth();
+        kkRenderAll();
+        kkLoadQueries();
+        kkShowNotifier("बायोमीट्रिक लॉगिन सफल!", true);
+      } else {
+        kkShowNotifier((res && res.message) || "बायोमीट्रिक लॉगिन असफल।", false);
+      }
+    });
   });
 }
 
@@ -1406,7 +1486,7 @@ function kkDoRegister() {
       kkState.token = res.token || "";
       kkState.user = res.user || null;
       if (Array.isArray(res.sections_data) && res.sections_data.length > 0) kkState.sections = res.sections_data;
-      try { localStorage.setItem("kk_tok", kkState.token); } catch (e) {}
+      try { sessionStorage.setItem("kk_sess_tok", kkState.token); } catch (e) {}
       kkSaveBiometricCreds(em, pw);
       kkCloseAuth();
       kkRenderAll();
@@ -1452,11 +1532,17 @@ function kkGo(screenName, isBackStep) {
   kkState.screen = screenName;
   if (!isBackStep && kkState.historyStack[kkState.historyStack.length - 1] !== screenName) {
     kkState.historyStack.push(screenName);
+    try { history.pushState({ scr: screenName }, "", "#scr-" + screenName); } catch (e) {}
   }
 
   var mainBox = document.getElementById("kk-main-container");
   var isWide = (screenName === "study" || screenName === "reader" || screenName === "quiz" || screenName === "home-quiz" || screenName === "chat");
-  if (mainBox) mainBox.classList.toggle("wide-mode", isWide);
+  if (mainBox) mainBox.classList.toggle("wide-screen", isWide);
+
+  var isReader = (screenName === "reader");
+  document.body.classList.toggle("reader-open", isReader);
+  var fNav = document.getElementById("kk-footer-nav");
+  if (fNav) fNav.style.display = isReader ? "none" : "grid";
 
   ["home", "study", "reader", "home-quiz", "quiz", "shodh", "chat", "profile", "contact", "settings"].forEach(function(s) {
     var el = document.getElementById("scr-" + s);
@@ -1499,16 +1585,38 @@ function kkApplyBannerVisibility() {
   }
 }
 
+function kkStepReader(delta) {
+  var next = kkState.readerIdx + delta;
+  if (next < 0 || next >= kkState.readerItems.length) return;
+  kkState.readerIdx = next;
+  kkRenderReader();
+}
+
 function kkRenderReader() {
   var item = kkState.readerItems[kkState.readerIdx];
   var chip = document.getElementById("reader-khand-chip");
   var chTitle = document.getElementById("reader-chapter-title");
   var body = document.getElementById("reader-scroll-body");
+  var prev = document.getElementById("sp-prev");
+  var next = document.getElementById("sp-next");
+  var info = document.getElementById("sp-info");
   if (!item || !body) return;
+
   if (chip) chip.textContent = item.khandChip || "खण्ड १";
   if (chTitle) chTitle.textContent = item.chapterTitle || "अध्याय";
+  body.style.fontSize = kkState.readerFontPx + "px";
   body.innerHTML = item.content_html || "<p>सामग्री उपलब्ध नहीं है।</p>";
   body.scrollTop = 0;
+
+  if (prev) prev.disabled = (kkState.readerIdx <= 0);
+  if (next) next.disabled = (kkState.readerIdx >= kkState.readerItems.length - 1);
+  if (info) info.textContent = (kkState.readerIdx + 1) + " / " + kkState.readerItems.length;
+}
+
+function kkStepReaderFont(delta) {
+  kkState.readerFontPx = Math.max(13, Math.min(26, (kkState.readerFontPx || 16) + delta));
+  var body = document.getElementById("reader-scroll-body");
+  if (body) body.style.fontSize = kkState.readerFontPx + "px";
 }
 
 function kkIsKhandUnlocked(kNum) {
@@ -1614,10 +1722,10 @@ function kkRenderHome() {
 
     document.getElementById("home-card-3").innerHTML =
       '<div class="home-card-grid">' +
-        '<button type="button" class="home-tile-btn" onclick="kkGo(\'contact\')"><span class="ht-ico">✉️</span><span>संपर्क</span></button>' +
-        '<button type="button" class="home-tile-btn" onclick="kkGo(\'chat\')"><span class="ht-ico">💬</span><span>जिज्ञासा</span></button>' +
         '<button type="button" class="home-tile-btn" onclick="kkGo(\'study\')"><span class="ht-ico">📚</span><span>सभी खण्ड</span></button>' +
         '<button type="button" class="home-tile-btn" onclick="kkGo(\'profile\')"><span class="ht-ico">🪷</span><span>प्रोफाइल</span></button>' +
+        '<button type="button" class="home-tile-btn" onclick="kkGo(\'quiz\')"><span class="ht-ico">📊</span><span>परीक्षा विवरण</span></button>' +
+        '<button type="button" class="home-tile-btn" onclick="kkOpenNoticeModal()"><span class="ht-ico">🔔</span><span>सूचनाएँ</span></button>' +
       '</div>';
 
     document.getElementById("home-card-4").style.display = "block";
@@ -1699,7 +1807,6 @@ function kkOpenHomeCurrentQuiz() {
   kkState.hqBank = Array.isArray(found.mcq) ? found.mcq.slice(0, 45) : [];
   kkState.hqIdx = 0;
   kkState.hqPicked = {};
-  kkState.hqStarted = false;
 
   document.getElementById("hq-khand-label").textContent = "वर्त्तमान खण्ड " + targetK;
   document.getElementById("hq-khand-name").textContent = found.title || ("खण्ड " + targetK);
@@ -1726,7 +1833,6 @@ function kkBeginHomeQuiz() {
     kkShowNotifier("इस खण्ड में प्रश्न उपलब्ध नहीं हैं।", false);
     return;
   }
-  kkState.hqStarted = true;
   kkState.hqIdx = 0;
   kkState.hqPicked = {};
   document.getElementById("hq-start-wrap").style.display = "none";
@@ -1777,7 +1883,7 @@ function kkRenderHomeQuestion() {
   var chosen = kkState.hqPicked[item.id] || "";
   var locked = (chosen !== "");
   var opts = item.options || {};
-  var h = '<div class="article-scroll-area" style="max-height:none;"><b>प्रश्न ' + (kkState.hqIdx + 1) + ' / ' + kkState.hqBank.length + '</b><br><br><b>' + kkEsc(item.question) + '</b><br><br>';
+  var h = '<div class="article-scroll-area"><b>प्रश्न ' + (kkState.hqIdx + 1) + ' / ' + kkState.hqBank.length + '</b><br><br><b>' + kkEsc(item.question) + '</b><br><br>';
   ["A", "B", "C", "D"].forEach(function(k) {
     if (!opts[k]) return;
     var cls = "opt-row" + (locked ? " locked" : "");
@@ -1843,8 +1949,9 @@ function kkRenderQuizOverview() {
       var k = Number(kkState.sections[i].khand_number || 0);
       if (k >= 1 && k <= 16) {
         var mcqCnt = Array.isArray(kkState.sections[i].mcq) ? kkState.sections[i].mcq.length : 0;
+        var passReq = kkState.sections[i].passing_percent || 70;
         var stLbl = (kkState.user && Number(kkState.user.last_passed_quiz || 0) >= k) ? "उत्तीर्ण" : (unlockedQ >= k ? "सक्रिय" : "लॉक");
-        rows.push('<div class="kv-cell"><span>खण्ड ' + k + ' — ' + kkEsc(kkState.sections[i].title || "") + '</span><b>' + stLbl + ' • ' + mcqCnt + '</b></div>');
+        rows.push('<div class="kv-cell" style="grid-column:1/-1;"><span>खण्ड ' + k + ' — ' + kkEsc(kkState.sections[i].title || "") + ' (' + passReq + '%)</span><b>' + stLbl + ' • ' + mcqCnt + ' प्रश्न</b></div>');
       }
     }
     box.innerHTML = '<div class="two-kv-grid">' + rows.join("") + '</div>';
@@ -1860,7 +1967,7 @@ function kkRequestQuizResetConditional() {
   kkSendRequest("QUIZ_RESET_ALL");
 }
 
-function kkBuildSopaanCardHtml() {
+function kkBuildStaircaseHtml() {
   var u = kkState.user;
   var passedK = u ? Number(u.last_passed_quiz || 0) : 0;
   var shodhOk = u ? Number(u.total_approved_shodh || 0) : 0;
@@ -1871,13 +1978,13 @@ function kkBuildSopaanCardHtml() {
   var s3 = Math.min(100, Math.round((Math.max(0, Math.min(passedK, 16) - 11) / 5) * 100));
   var s17 = k17Ready ? 100 : Math.min(90, Math.round((passedK / 16) * 80));
 
-  return '<div class="sopaan-card">' +
-    '<div style="font-weight:800;color:var(--accent);">🪔 मर्मज्ञ प्रगति सोपान (१६ पग → १७वाँ विशेष शोध)</div>' +
-    '<div class="sopaan-track">' +
-      '<div class="sopaan-step"><b>१. प्रथम सोपान (खण्ड १–७)</b><div class="meter"><div class="meter-fill" style="width:' + s1 + '%"></div></div><small>' + s1 + '% • परामर्शक वर्ग</small></div>' +
-      '<div class="sopaan-step"><b>२. द्वितीय सोपान (खण्ड ८–११)</b><div class="meter"><div class="meter-fill" style="width:' + s2 + '%"></div></div><small>' + s2 + '% • पौरोहित्य वर्ग</small></div>' +
-      '<div class="sopaan-step"><b>३. तृतीय सोपान (खण्ड १२–१६)</b><div class="meter"><div class="meter-fill" style="width:' + s3 + '%"></div></div><small>' + s3 + '% • कर्मकाण्डी वर्ग</small></div>' +
-      '<div class="sopaan-step"><b>४. मर्मज्ञ शिखर (१७वाँ शोध)</b><div class="meter"><div class="meter-fill" style="width:' + s17 + '%"></div></div><small>' + (k17Ready ? 'मर्मज्ञ शोध पात्र' : ('उत्तीर्ण ' + passedK + '/16 • शोध ' + shodhOk)) + '</small></div>' +
+  return '<div class="staircase-card">' +
+    '<div style="font-weight:800;color:var(--accent);">🪔 प्रगति सोपान (नीचे से शिखर तक)</div>' +
+    '<div class="stairs-stack">' +
+      '<div class="stair-step peak"><b>👑 सर्वोच्च शिखर — कर्मकाण्ड मर्मज्ञ (खण्ड १७ विशेष शोध)</b><div class="meter"><div class="meter-fill" style="width:' + s17 + '%"></div></div><small>' + (k17Ready ? 'मर्मज्ञ शोध पात्र' : ('उत्तीर्ण ' + passedK + '/16 • शोध ' + shodhOk)) + '</small></div>' +
+      '<div class="stair-step s3"><b>🔱 तृतीय सोपान — कर्मकाण्डी (खण्ड १२–१६)</b><div class="meter"><div class="meter-fill" style="width:' + s3 + '%"></div></div><small>' + s3 + '% पूर्ण</small></div>' +
+      '<div class="stair-step s2"><b>🔥 द्वितीय सोपान — पौरोहित्य (खण्ड ८–११)</b><div class="meter"><div class="meter-fill" style="width:' + s2 + '%"></div></div><small>' + s2 + '% पूर्ण</small></div>' +
+      '<div class="stair-step s1"><b>🪔 प्रथम सोपान — परामर्शक (खण्ड १–७)</b><div class="meter"><div class="meter-fill" style="width:' + s1 + '%"></div></div><small>' + s1 + '% पूर्ण</small></div>' +
     '</div>' +
     '</div>';
 }
@@ -1887,9 +1994,9 @@ function kkRenderShodhScreen() {
   var curK = u ? Number(u.current_shodh || 1) : 1;
   document.getElementById("shodh-status-kv").innerHTML =
     '<div class="kv-cell"><span>वर्त्तमान खण्ड :</span><b>खण्ड ' + curK + '</b></div>' +
-    '<div class="kv-cell"><span>स्थिति :</span><b>लॉक</b></div>' +
+    '<div class="kv-cell"><span>शोध स्थिति :</span><b>लॉक</b></div>' +
     '<div class="kv-cell" style="grid-column:1/-1;"><span>विवरण :</span><b>प्रथम १६ खण्ड परीक्षा व शोध उत्तीर्ण होने पर १७वें खण्ड का विशेष शोध</b></div>';
-  document.getElementById("shodh-sopaan-slot").innerHTML = kkBuildSopaanCardHtml();
+  document.getElementById("shodh-sopaan-slot").innerHTML = kkBuildStaircaseHtml();
 }
 
 function kkRenderProfileScreen() {
@@ -1925,7 +2032,7 @@ function kkRenderProfileScreen() {
       '<div class="metric-box" style="grid-column:1/-1;"><small>सिद्ध शोध (जमा/अप्रूव्ड)</small><strong>' + shodhSub + ' / ' + shodhApp + '</strong></div>' +
     '</div>';
 
-  document.getElementById("profile-sopaan-slot").innerHTML = kkBuildSopaanCardHtml();
+  document.getElementById("profile-sopaan-slot").innerHTML = kkBuildStaircaseHtml();
 }
 
 function kkSendQuery() {
@@ -2057,18 +2164,13 @@ function kkChangeTheme(mode) {
   if (kkState.screen === "home") kkRenderHome();
 }
 
-function kkChangeFontSize(px) {
-  var sz = Math.max(12, Math.min(26, parseInt(px, 10) || 16));
+function kkChangeGlobalFontSize(px) {
+  var sz = Math.max(13, Math.min(24, parseInt(px, 10) || 16));
   document.documentElement.style.fontSize = sz + "px";
+  kkState.readerFontPx = sz;
   try { localStorage.setItem("kk_font_px", String(sz)); } catch (e) {}
   var sFn = document.getElementById("sel-set-font");
   if (sFn) sFn.value = String(sz);
-}
-
-function kkStepFontSize(delta) {
-  var cur = 16;
-  try { cur = parseInt(localStorage.getItem("kk_font_px") || "16", 10) || 16; } catch (e) {}
-  kkChangeFontSize(cur + delta);
 }
 
 function kkCheckAppUpdate() {
@@ -2094,25 +2196,6 @@ function kkSyncSettingsScreen() {
   if (sFn) sFn.value = fn;
   if (swB) swB.checked = bio;
   kkSyncTrackSwitchUi();
-}
-
-function kkApplyBannerVisibility() {
-  var box = document.getElementById("kk-banner");
-  var txt = document.getElementById("kk-banner-text");
-  if (!box || !txt) return;
-  var allowScreen = (kkState.screen === "home" || kkState.screen === "settings");
-  var n = kkState.config && kkState.config.notification ? kkState.config.notification : null;
-  if (allowScreen && n && n.active && n.message) {
-    txt.textContent = n.message;
-    var spd = String(n.marquee_speed || "NORMAL").toUpperCase();
-    var dur = spd === "SLOW" ? 26 : (spd === "FAST" ? 10 : 17);
-    var dir = String(n.marquee_dir || "LEFT").toUpperCase() === "RIGHT" ? "slide-r" : "slide-l";
-    txt.className = "banner-scroll " + dir;
-    txt.style.animationDuration = dur + "s";
-    box.style.display = "block";
-  } else {
-    box.style.display = "none";
-  }
 }
 
 function kkRenderAll() {
@@ -2147,7 +2230,9 @@ document.addEventListener("backbutton", function(e) {
 }, false);
 
 window.addEventListener("popstate", function() {
-  kkNavigateBack();
+  if (kkState.screen !== "home" || document.querySelector(".modal-bg.open") || document.getElementById("kk-drawer-bg").classList.contains("open")) {
+    kkNavigateBack();
+  }
 }, false);
 
 (function() {
@@ -2162,22 +2247,27 @@ window.addEventListener("popstate", function() {
     if (!e.changedTouches || e.changedTouches.length === 0) return;
     var dx = e.changedTouches[0].clientX - sx;
     var dy = e.changedTouches[0].clientY - sy;
-    if (dx > 75 && Math.abs(dy) < 55) {
+    if ((sx <= 45 || dx > 85) && dx > 65 && Math.abs(dy) < 60) {
       kkNavigateBack();
     }
   }, { passive: true });
 })();
 
 window.addEventListener("load", function() {
-  var savedTheme = "LIGHT", savedFont = "16", savedTok = "";
+  var savedTheme = "LIGHT", savedFont = "16", sessTok = "";
   try {
+    localStorage.removeItem("kk_tok");
     savedTheme = localStorage.getItem("kk_theme_mode") || "LIGHT";
     savedFont = localStorage.getItem("kk_font_px") || "16";
-    savedTok = localStorage.getItem("kk_tok") || "";
+    sessTok = sessionStorage.getItem("kk_sess_tok") || "";
+    history.replaceState({ scr: "home" }, "", "#scr-home");
   } catch (e) {}
-  document.documentElement.style.fontSize = (parseInt(savedFont, 10) || 16) + "px";
+
+  var fSz = parseInt(savedFont, 10) || 16;
+  document.documentElement.style.fontSize = fSz + "px";
+  kkState.readerFontPx = fSz;
   document.documentElement.setAttribute("data-theme", savedTheme);
-  if (savedTok) kkState.token = savedTok;
+  if (sessTok) kkState.token = sessTok;
 
   kkGo("home", true);
   kkApi({ action: "check_sync" }, "GET").then(function(res) {
