@@ -276,6 +276,52 @@ html[data-theme="DARK"] .notifier-err { background: #361616; color: #ff9d9d; bor
 .kv-cell span { color: var(--text-muted); font-weight: 600; flex-shrink: 0; }
 .kv-cell b { color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.quiz-report-table-wrap {
+  max-height: 54vh;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-soft);
+}
+
+.quiz-report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.quiz-report-table th,
+.quiz-report-table td {
+  border-bottom: 1px solid var(--border-color);
+  padding: 7px 6px;
+  text-align: center;
+}
+
+.quiz-report-table th {
+  background: var(--bg-alt);
+  color: var(--accent);
+  font-weight: 800;
+  position: sticky;
+  top: 0;
+}
+
+.shodh-sub-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin: 2px 0 8px;
+}
+
+.shodh-24h-note {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--bg-alt);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 6px 9px;
+}
+
 .home-card-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -393,7 +439,6 @@ textarea { min-height: 78px; resize: vertical; }
 
 .khand-card.is-locked { opacity: 0.72; border-style: dashed; }
 
-/* केवल स्वाध्याय पाठ कार्ड (स्क्रीन के अनुसार ऑटो-फिट + निचला बार जुड़ा हुआ) */
 .reader-shell-card {
   background: var(--bg-card);
   color: var(--text-main);
@@ -402,7 +447,7 @@ textarea { min-height: 78px; resize: vertical; }
   padding: 7px;
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 68px);
+  min-height: calc(100vh - 72px);
   box-shadow: var(--shadow-sm);
 }
 
@@ -552,7 +597,6 @@ html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; bord
   font-size: 0.85rem;
 }
 
-/* सीढ़ीनुमा प्रगति सोपान (नीचे से ऊपर → शिखर पर कर्मकाण्ड मर्मज्ञ) */
 .staircase-card {
   background: linear-gradient(160deg, var(--bg-soft) 0%, var(--bg-alt) 100%);
   color: var(--text-main);
@@ -1012,34 +1056,58 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
           <div class="hud-pct">प्रतिशत: <span id="hq-q-pct">0%</span></div>
         </div>
         <div id="hq-q-card"></div>
-        <div class="btn-row" style="justify-content:space-between;margin-top:8px;">
+        <div class="btn-row" style="justify-content:center;margin-top:8px;">
           <button type="button" class="pill-btn" id="hq-next-btn" onclick="kkHomeQuizNext()" disabled>अगला प्रश्न →</button>
-          <button type="button" class="pill-btn gold" id="hq-submit-btn" onclick="kkHomeQuizSubmit()" disabled>परिणाम सबमिट करें</button>
+          <button type="button" class="pill-btn gold" id="hq-submit-btn" onclick="kkHomeQuizSubmit()" style="display:none;" disabled>परिणाम सबमिट करें</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- फुटर / साइडमेनू वाला आत्ममूल्यांकन पेज (सबसे ऊपर आरम्भ करें, नीचे सभी परीक्षा विवरण, और रिसेट अनुरोध बटन) -->
+  <!-- फुटर / साइडमेनू वाला आत्ममूल्यांकन पेज -->
   <section id="scr-quiz" style="display:none;">
     <div class="card compact-pad">
-      <div class="btn-row" style="margin-bottom:8px;">
-        <button type="button" class="pill-btn gold" onclick="kkOpenHomeCurrentQuiz()">▶ आरम्भ करें</button>
-        <button type="button" class="pill-btn dark" id="btn-quiz-reset-req" onclick="kkRequestQuizResetConditional()" disabled>क्विज़ रिसेट अनुरोध</button>
+      <div style="text-align:center;margin-bottom:8px;">
+        <span class="small-khand-pill" style="max-width:100%;font-size:0.86rem;padding:4px 12px;">आत्ममूल्यांकन</span>
       </div>
-      <div id="quiz-all-summary-box" class="article-scroll-area" style="max-height:66vh;"></div>
+      <div class="btn-row" style="justify-content:center;margin-bottom:8px;">
+        <button type="button" class="pill-btn gold" onclick="kkOpenHomeCurrentQuiz()">▶ आत्ममूल्यांकन आरम्भ करें</button>
+        <button type="button" class="pill-btn dark" id="btn-quiz-reset-req" onclick="kkRequestQuizResetConditional()" disabled>पुनरावृत्ति अनुरोध</button>
+      </div>
+      <div id="quiz-all-summary-box" class="quiz-report-table-wrap"></div>
     </div>
   </section>
 
-  <!-- मर्मज्ञ / शोध पेज (सीढ़ीनुमा प्रगति सोपान) -->
+  <!-- शोध पेज (केवल होम पेज के शोध बटन से खुलता है) -->
   <section id="scr-shodh" style="display:none;">
+    <div class="card compact-pad">
+      <div style="text-align:center;">
+        <span class="small-khand-pill" style="max-width:100%;font-size:0.88rem;padding:4px 12px;">शोधकार्य</span>
+        <div class="shodh-sub-note">कर्मकाण्ड मर्मज्ञ बनने के लिये सभी शोध को पूर्ण करना अनिवार्य है।</div>
+      </div>
+      <div id="shodh-report-table-wrap" class="quiz-report-table-wrap"></div>
+    </div>
+
+    <div class="card compact-pad">
+      <div class="home-card-grid">
+        <button type="button" class="home-tile-btn gold-tile" id="btn-shodh-choose-q" onclick="kkShodhSelectQuestion()" disabled><span class="ht-ico">📌</span><span>शोध प्रश्न चुने</span></button>
+        <button type="button" class="home-tile-btn" id="btn-shodh-submit-ans" onclick="kkShodhSubmitAnswer()" disabled><span class="ht-ico">📤</span><span>शोध जमा करें</span></button>
+        <button type="button" class="home-tile-btn" id="btn-shodh-marmagya" onclick="kkShodhSelectMarmagya()" disabled><span class="ht-ico">👑</span><span>कर्मकाण्ड मर्मज्ञ शोध</span></button>
+        <button type="button" class="home-tile-btn dark-tile" id="btn-shodh-repeat-req" onclick="kkShodhRepeatRequest()" disabled><span class="ht-ico">🔁</span><span>शोध पुनरावृत्ति अनुरोध</span></button>
+      </div>
+      <div class="shodh-24h-note" id="shodh-24h-info">कृपया २४ घंटे के भीतर ही उत्तर जमा करें।</div>
+    </div>
+  </section>
+
+  <!-- मर्मज्ञ पेज (फुटर व साइडमेनू के मर्मज्ञ बटन से खुलता है) -->
+  <section id="scr-marmagya" style="display:none;">
     <div class="card">
-      <div class="two-kv-grid" id="shodh-status-kv"></div>
+      <div class="two-kv-grid" id="marmagya-status-kv"></div>
       <div class="btn-row" style="margin-top:8px;">
         <button type="button" class="pill-btn dark" onclick="kkSendRequest('SHODH_RESET')">शोध पुनरावृत्ति अनुरोध</button>
       </div>
     </div>
-    <div id="shodh-sopaan-slot"></div>
+    <div id="marmagya-sopaan-slot"></div>
   </section>
 
   <!-- जिज्ञासा पेज -->
@@ -1119,6 +1187,7 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
         <button type="button" class="home-tile-btn" onclick="kkSendRequest('QUIZ_RESET_ALL')"><span class="ht-ico">📖</span><span>स्वाध्याय पुनरावृत्ति</span></button>
         <button type="button" class="home-tile-btn" onclick="kkSendRequest('SHODH_RESET')"><span class="ht-ico">📜</span><span>शोध पुनरावृत्ति</span></button>
         <button type="button" class="home-tile-btn" onclick="kkSendRequest('CHAT_LIMIT')"><span class="ht-ico">💬</span><span>जिज्ञासा सीमा बढ़ायें</span></button>
+        <button type="button" class="home-tile-btn dark-tile" onclick="kkOnHeaderAuthIconClick()"><span class="ht-ico">🚪</span><span>लॉगआउट</span></button>
       </div>
     </div>
   </section>
@@ -1129,7 +1198,7 @@ html[data-theme="DARK"] .chat-reply { background: #16301b; color: #9be7a5; }
   <button type="button" class="fnav-btn active" id="fnav-home" onclick="kkGo('home')"><span class="ico">🏛️</span><span>होम</span></button>
   <button type="button" class="fnav-btn" id="fnav-study" onclick="kkGo('study')"><span class="ico">📖</span><span>स्वाध्याय</span></button>
   <button type="button" class="fnav-btn" id="fnav-quiz" onclick="kkGo('quiz')"><span class="ico">📝</span><span>आत्ममूल्यांकन</span></button>
-  <button type="button" class="fnav-btn" id="fnav-shodh" onclick="kkGo('shodh')"><span class="ico">📜</span><span>मर्मज्ञ</span></button>
+  <button type="button" class="fnav-btn" id="fnav-marmagya" onclick="kkGo('marmagya')"><span class="ico">📜</span><span>मर्मज्ञ</span></button>
   <button type="button" class="fnav-btn" id="fnav-chat" onclick="kkGo('chat')"><span class="ico">💬</span><span>जिज्ञासा</span></button>
 </nav>
 
@@ -1289,7 +1358,7 @@ function kkOpenDrawer() {
       { t: "🏛️ होम", f: "kkGo('home')" },
       { t: "📖 स्वाध्याय", f: "kkGo('study')" },
       { t: "📝 आत्ममूल्यांकन", f: "kkGo('quiz')" },
-      { t: "📜 मर्मज्ञ", f: "kkGo('shodh')" },
+      { t: "📜 मर्मज्ञ", f: "kkGo('marmagya')" },
       { t: "💬 जिज्ञासा", f: "kkGo('chat')" },
       { t: "🪷 प्रोफाइल", f: "kkGo('profile')" },
       { t: "⚙️ सेटिंग", f: "kkGo('settings')" },
@@ -1544,12 +1613,12 @@ function kkGo(screenName, isBackStep) {
   var fNav = document.getElementById("kk-footer-nav");
   if (fNav) fNav.style.display = isReader ? "none" : "grid";
 
-  ["home", "study", "reader", "home-quiz", "quiz", "shodh", "chat", "profile", "contact", "settings"].forEach(function(s) {
+  ["home", "study", "reader", "home-quiz", "quiz", "shodh", "marmagya", "chat", "profile", "contact", "settings"].forEach(function(s) {
     var el = document.getElementById("scr-" + s);
     if (el) el.style.display = (s === screenName) ? "block" : "none";
   });
 
-  ["home", "study", "quiz", "shodh", "chat"].forEach(function(f) {
+  ["home", "study", "quiz", "marmagya", "chat"].forEach(function(f) {
     var btn = document.getElementById("fnav-" + f);
     if (btn) btn.classList.toggle("active", f === screenName);
   });
@@ -1561,6 +1630,7 @@ function kkGo(screenName, isBackStep) {
   if (screenName === "study") kkRenderStudyCards();
   if (screenName === "quiz") kkRenderQuizOverview();
   if (screenName === "shodh") kkRenderShodhScreen();
+  if (screenName === "marmagya") kkRenderMarmagyaScreen();
   if (screenName === "chat") kkLoadQueries();
   if (screenName === "profile") kkRenderProfileScreen();
   if (screenName === "settings") kkSyncSettingsScreen();
@@ -1795,6 +1865,17 @@ function kkIsHomeQuizWait5Days() {
   return { wait: false, daysLeft: 0 };
 }
 
+function kkShuffleQuestions(arr) {
+  var copy = Array.isArray(arr) ? arr.slice() : [];
+  for (var i = copy.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
 function kkOpenHomeCurrentQuiz() {
   var targetK = kkGetCurrentKhandNumber();
   var found = null;
@@ -1804,7 +1885,8 @@ function kkOpenHomeCurrentQuiz() {
   if (!found) found = kkState.sections[0] || { id: 1, khand_number: 1, title: "प्रथम खण्ड", mcq: [] };
 
   kkState.hqSec = found;
-  kkState.hqBank = Array.isArray(found.mcq) ? found.mcq.slice(0, 45) : [];
+  var shuffled = kkShuffleQuestions(found.mcq || []);
+  kkState.hqBank = shuffled.slice(0, 45);
   kkState.hqIdx = 0;
   kkState.hqPicked = {};
 
@@ -1833,6 +1915,7 @@ function kkBeginHomeQuiz() {
     kkShowNotifier("इस खण्ड में प्रश्न उपलब्ध नहीं हैं।", false);
     return;
   }
+  kkState.hqBank = kkShuffleQuestions(kkState.hqBank);
   kkState.hqIdx = 0;
   kkState.hqPicked = {};
   document.getElementById("hq-start-wrap").style.display = "none";
@@ -1902,11 +1985,27 @@ function kkRenderHomeQuestion() {
   card.innerHTML = h;
 
   var hud = kkHomeQuizHud();
-  var isLast = (kkState.hqIdx === kkState.hqBank.length - 1);
-  if (nextBtn) nextBtn.disabled = (!locked || isLast);
+  var isLastQuestion = (kkState.hqIdx === kkState.hqBank.length - 1);
+
+  if (nextBtn) {
+    if (isLastQuestion) {
+      nextBtn.style.display = "none";
+      nextBtn.disabled = true;
+    } else {
+      nextBtn.style.display = "inline-flex";
+      nextBtn.disabled = !locked;
+    }
+  }
+
   if (subBtn) {
-    subBtn.disabled = !(isLast && locked && hud.ans === kkState.hqBank.length);
-    subBtn.textContent = kkState.user ? "परिणाम सबमिट करें" : "सबमिट से पहले रजिस्ट्रेशन करें";
+    if (isLastQuestion && locked) {
+      subBtn.style.display = "inline-flex";
+      subBtn.disabled = (hud.ans !== kkState.hqBank.length);
+      subBtn.textContent = kkState.user ? "परिणाम सबमिट करें" : "सबमिट से पहले रजिस्ट्रेशन करें";
+    } else {
+      subBtn.style.display = "none";
+      subBtn.disabled = true;
+    }
   }
 }
 
@@ -1939,23 +2038,54 @@ function kkHomeQuizSubmit() {
 function kkRenderQuizOverview() {
   var box = document.getElementById("quiz-all-summary-box");
   var rstBtn = document.getElementById("btn-quiz-reset-req");
-  var unlockedQ = kkState.user ? Number(kkState.user.unlocked_quiz || 1) : 1;
+  var u = kkState.user;
+  var unlockedQ = u ? Number(u.unlocked_quiz || 1) : 1;
+  var lastPassed = u ? Number(u.last_passed_quiz || 0) : 0;
+  var lastScore = u ? Number(u.last_score || 0) : 0;
+  var lastPct = u ? Number(u.last_quiz_percent || 0) : 0;
+
   var canReset = [1, 5, 9, 13, 16].indexOf(unlockedQ) !== -1;
   if (rstBtn) rstBtn.disabled = !canReset;
 
-  if (box) {
-    var rows = [];
-    for (var i = 0; i < kkState.sections.length; i++) {
-      var k = Number(kkState.sections[i].khand_number || 0);
-      if (k >= 1 && k <= 16) {
-        var mcqCnt = Array.isArray(kkState.sections[i].mcq) ? kkState.sections[i].mcq.length : 0;
-        var passReq = kkState.sections[i].passing_percent || 70;
-        var stLbl = (kkState.user && Number(kkState.user.last_passed_quiz || 0) >= k) ? "उत्तीर्ण" : (unlockedQ >= k ? "सक्रिय" : "लॉक");
-        rows.push('<div class="kv-cell" style="grid-column:1/-1;"><span>खण्ड ' + k + ' — ' + kkEsc(kkState.sections[i].title || "") + ' (' + passReq + '%)</span><b>' + stLbl + ' • ' + mcqCnt + ' प्रश्न</b></div>');
-      }
+  if (!box) return;
+
+  var rowsHtml = "";
+  for (var k = 1; k <= 16; k++) {
+    var statusTxt = "ताला";
+    var scoreTxt = "ताला";
+    var pctTxt = "ताला";
+
+    if (u && lastPassed >= k) {
+      statusTxt = "उत्तीर्ण";
+      scoreTxt = (k === lastPassed) ? String(lastScore) : "उत्तीर्ण";
+      pctTxt = (k === lastPassed) ? (lastPct + "%") : "उत्तीर्ण";
+    } else if (unlockedQ >= k) {
+      statusTxt = "अनलॉक";
+      scoreTxt = "प्रतीक्षित";
+      pctTxt = "प्रतीक्षित";
     }
-    box.innerHTML = '<div class="two-kv-grid">' + rows.join("") + '</div>';
+
+    rowsHtml +=
+      "<tr>" +
+        "<td><b>खण्ड " + k + "</b></td>" +
+        "<td>" + kkEsc(statusTxt) + "</td>" +
+        "<td>" + kkEsc(scoreTxt) + "</td>" +
+        "<td>" + kkEsc(pctTxt) + "</td>" +
+      "</tr>";
   }
+
+  box.innerHTML =
+    '<table class="quiz-report-table">' +
+      "<thead>" +
+        "<tr>" +
+          "<th>खण्ड</th>" +
+          "<th>स्थिति</th>" +
+          "<th>प्राप्तांक</th>" +
+          "<th>प्रतिशत</th>" +
+        "</tr>" +
+      "</thead>" +
+      "<tbody>" + rowsHtml + "</tbody>" +
+    "</table>";
 }
 
 function kkRequestQuizResetConditional() {
@@ -1989,14 +2119,230 @@ function kkBuildStaircaseHtml() {
     '</div>';
 }
 
+function kkGetShodhRowList() {
+  var u = kkState.user;
+  var passedQ = u ? Number(u.last_passed_quiz || 0) : 0;
+  var lastPct = u ? Number(u.last_quiz_percent || 0) : 0;
+  var approvedShodh = u ? Number(u.total_approved_shodh || 0) : 0;
+  var latestSub = (u && u.latest_shodh) ? u.latest_shodh : null;
+  var latestK = latestSub ? Number(latestSub.khand_number || 0) : 0;
+  var latestSt = latestSub ? String(latestSub.status || "").toUpperCase() : "";
+
+  var list = [];
+  var prevApproved = true;
+
+  for (var k = 1; k <= 16; k++) {
+    var earnedPct = "ताला";
+    var statusTxt = "ताला";
+    var detailTxt = "प्रतीक्षित";
+    var pctNum = null;
+
+    if (u && passedQ >= k) {
+      pctNum = (k === passedQ) ? lastPct : 80;
+      earnedPct = pctNum + "%";
+    } else if (u && passedQ + 1 === k && lastPct > 0) {
+      pctNum = lastPct;
+      earnedPct = pctNum + "%";
+    }
+
+    if (u && approvedShodh >= k) {
+      statusTxt = "सफल";
+      detailTxt = latestSub && latestK === k && latestSub.acharya_feedback ? latestSub.acharya_feedback : "स्वीकृत";
+      prevApproved = true;
+    } else if (u && latestK === k && latestSt === "PENDING") {
+      statusTxt = "प्रतीक्षित";
+      detailTxt = "आचार्य समीक्षा प्रतीक्षित";
+      prevApproved = false;
+    } else if (!u || pctNum === null) {
+      statusTxt = "ताला";
+      detailTxt = "प्रतीक्षित";
+      prevApproved = false;
+    } else if (pctNum < 80) {
+      statusTxt = "ताला";
+      detailTxt = "८०% अनिवार्य";
+      prevApproved = false;
+    } else if (!prevApproved) {
+      statusTxt = "प्रतीक्षित";
+      detailTxt = "पूर्व शोध प्रतीक्षित";
+    } else {
+      statusTxt = "शोध करें";
+      detailTxt = "शोध में भाग लें";
+    }
+
+    list.push({
+      khand: k,
+      earned: earnedPct,
+      pctNum: pctNum,
+      status: statusTxt,
+      detail: detailTxt,
+      prevApproved: (k === 1) ? true : (u && approvedShodh >= (k - 1))
+    });
+  }
+
+  return list;
+}
+
+function kkFindActiveShodhTarget(rows) {
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].status === "शोध करें") return rows[i];
+  }
+  return null;
+}
+
+function kkIsWithin24h(u) {
+  if (!u || !u.latest_shodh) return false;
+  var st = String(u.latest_shodh.status || "").toUpperCase();
+  if (st !== "PENDING") return false;
+  var refStr = u.latest_shodh.started_at || u.latest_shodh.submitted_at || "";
+  if (!refStr) return true;
+  var ts = Date.parse(String(refStr).replace(" ", "T"));
+  if (isNaN(ts)) return true;
+  return ((Date.now() - ts) / 3600000) <= 24;
+}
+
 function kkRenderShodhScreen() {
+  var wrap = document.getElementById("shodh-report-table-wrap");
+  var u = kkState.user;
+  var rows = kkGetShodhRowList();
+
+  if (wrap) {
+    var trs = rows.map(function(r) {
+      return "<tr>" +
+        "<td><b>खण्ड " + r.khand + "</b></td>" +
+        "<td>" + kkEsc(r.earned) + "</td>" +
+        "<td>" + kkEsc(r.status) + "</td>" +
+        "<td>" + kkEsc(r.detail) + "</td>" +
+        "</tr>";
+    }).join("");
+
+    wrap.innerHTML =
+      '<table class="quiz-report-table">' +
+        "<thead>" +
+          "<tr>" +
+            "<th>खण्ड</th>" +
+            "<th>प्राप्त</th>" +
+            "<th>स्थिति</th>" +
+            "<th>विवरण</th>" +
+          "</tr>" +
+        "</thead>" +
+        "<tbody>" + trs + "</tbody>" +
+      "</table>";
+  }
+
+  var target = kkFindActiveShodhTarget(rows);
+  var canChoose = !!(u && target && target.status === "शोध करें" && Number(target.pctNum || 0) >= 80 && target.prevApproved);
+  var canSubmit = !!(u && kkIsWithin24h(u));
+  var approvedCnt = u ? Number(u.total_approved_shodh || 0) : 0;
+  var canMarmagya = !!(u && approvedCnt >= 16);
+  var repeatAllowedKhands = [1, 6, 9, 13, 16];
+  var canRepeat = !!(u && repeatAllowedKhands.indexOf(approvedCnt) !== -1);
+
+  document.getElementById("btn-shodh-choose-q").disabled = !canChoose;
+  document.getElementById("btn-shodh-submit-ans").disabled = !canSubmit;
+  document.getElementById("btn-shodh-marmagya").disabled = !canMarmagya;
+  document.getElementById("btn-shodh-repeat-req").disabled = !canRepeat;
+
+  var info24 = document.getElementById("shodh-24h-info");
+  if (info24) {
+    info24.textContent = canSubmit
+      ? "शोध प्रश्न चयनित है — कृपया २४ घंटे के भीतर ही उत्तर जमा करें।"
+      : "कृपया २४ घंटे के भीतर ही उत्तर जमा करें।";
+  }
+}
+
+function kkGetTopicIdForKhand(kNum, fallbackIdx) {
+  for (var i = 0; i < kkState.sections.length; i++) {
+    if (Number(kkState.sections[i].khand_number) === Number(kNum)) {
+      var topics = kkState.sections[i].shodh_topics || [];
+      if (topics.length > 0) {
+        var idx = Math.min(topics.length - 1, Math.max(0, fallbackIdx || 0));
+        return Number(topics[idx].id || 0);
+      }
+    }
+  }
+  return 0;
+}
+
+function kkShodhSelectQuestion() {
+  if (!kkState.user || !kkState.token) { kkOpenAuth("login"); return; }
+  var target = kkFindActiveShodhTarget(kkGetShodhRowList());
+  if (!target) { kkShowNotifier("वर्तमान में कोई पात्र शोध खण्ड उपलब्ध नहीं है।", false); return; }
+  var tid = kkGetTopicIdForKhand(target.khand, 0);
+  var url1 = window.prompt("खण्ड " + target.khand + " शोध प्रश्न के लिए अपना उत्तर लिंक / URL दर्ज करें (या खाली छोड़कर प्रश्न चुनें):", "");
+  if (url1 === null) return;
+
+  kkApi({
+    action: "submit_shodh",
+    shodh_mode: "select_question",
+    topic_id: tid,
+    khand_number: target.khand,
+    file_url_1: (url1 || "").trim()
+  }, "POST").then(function(res) {
+    if (res && res.user) kkState.user = res.user;
+    kkShowNotifier((res && res.message) || "कार्रवाई पूर्ण हुई।", !!(res && res.status === "success"));
+    kkRenderAll();
+  });
+}
+
+function kkShodhSubmitAnswer() {
+  if (!kkState.user || !kkState.token) { kkOpenAuth("login"); return; }
+  var latest = kkState.user.latest_shodh || {};
+  var kNum = Number(latest.khand_number || 1);
+  var tid = kkGetTopicIdForKhand(kNum, 0);
+  var url1 = window.prompt("शोध उत्तर लिंक / URL 1 दर्ज करें:", latest.file_url_1 || "");
+  if (url1 === null) return;
+  var url2 = window.prompt("वैकल्पिक लिंक / URL 2 (यदि हो):", latest.file_url_2 || "");
+  if (url2 === null) return;
+
+  kkApi({
+    action: "submit_shodh",
+    shodh_mode: "submit_answer",
+    topic_id: tid,
+    khand_number: kNum,
+    file_url_1: (url1 || "").trim(),
+    file_url_2: (url2 || "").trim()
+  }, "POST").then(function(res) {
+    if (res && res.user) kkState.user = res.user;
+    kkShowNotifier((res && res.message) || "शोध जमा हुआ।", !!(res && res.status === "success"));
+    kkRenderAll();
+  });
+}
+
+function kkShodhSelectMarmagya() {
+  if (!kkState.user || !kkState.token) { kkOpenAuth("login"); return; }
+  var tid = kkGetTopicIdForKhand(17, 0);
+  kkApi({
+    action: "submit_shodh",
+    shodh_mode: "select_question",
+    topic_id: tid,
+    khand_number: 17
+  }, "POST").then(function(res) {
+    if (res && res.user) kkState.user = res.user;
+    kkShowNotifier((res && res.message) || "मर्मज्ञ शोध अनुरोध पूर्ण।", !!(res && res.status === "success"));
+    kkRenderAll();
+  });
+}
+
+function kkShodhRepeatRequest() {
+  if (!kkState.user || !kkState.token) { kkOpenAuth("login"); return; }
+  var approvedCnt = Number(kkState.user.total_approved_shodh || 0);
+  kkApi({
+    action: "request_reset",
+    reset_type: "SHODH_RESET",
+    target_khand: String(approvedCnt || "ALL")
+  }, "POST").then(function(res) {
+    kkShowNotifier((res && res.message) || "शोध पुनरावृत्ति अनुरोध भेजा गया।", !!(res && res.status === "success"));
+  });
+}
+
+function kkRenderMarmagyaScreen() {
   var u = kkState.user;
   var curK = u ? Number(u.current_shodh || 1) : 1;
-  document.getElementById("shodh-status-kv").innerHTML =
+  document.getElementById("marmagya-status-kv").innerHTML =
     '<div class="kv-cell"><span>वर्त्तमान खण्ड :</span><b>खण्ड ' + curK + '</b></div>' +
     '<div class="kv-cell"><span>शोध स्थिति :</span><b>लॉक</b></div>' +
     '<div class="kv-cell" style="grid-column:1/-1;"><span>विवरण :</span><b>प्रथम १६ खण्ड परीक्षा व शोध उत्तीर्ण होने पर १७वें खण्ड का विशेष शोध</b></div>';
-  document.getElementById("shodh-sopaan-slot").innerHTML = kkBuildStaircaseHtml();
+  document.getElementById("marmagya-sopaan-slot").innerHTML = kkBuildStaircaseHtml();
 }
 
 function kkRenderProfileScreen() {
@@ -2205,6 +2551,7 @@ function kkRenderAll() {
   if (kkState.screen === "study") kkRenderStudyCards();
   if (kkState.screen === "quiz") kkRenderQuizOverview();
   if (kkState.screen === "shodh") kkRenderShodhScreen();
+  if (kkState.screen === "marmagya") kkRenderMarmagyaScreen();
   if (kkState.screen === "profile") kkRenderProfileScreen();
   if (kkState.screen === "settings") kkSyncSettingsScreen();
 }
@@ -2226,28 +2573,32 @@ function kkRefreshSync() {
 
 document.addEventListener("backbutton", function(e) {
   e.preventDefault();
+  e.stopPropagation();
   kkNavigateBack();
 }, false);
 
 window.addEventListener("popstate", function() {
-  if (kkState.screen !== "home" || document.querySelector(".modal-bg.open") || document.getElementById("kk-drawer-bg").classList.contains("open")) {
+  if (kkState.historyStack.length > 1 || document.querySelector(".modal-bg.open") || document.getElementById("kk-drawer-bg").classList.contains("open")) {
     kkNavigateBack();
   }
+  try { history.pushState({ scr: kkState.screen }, "", "#scr-" + kkState.screen); } catch (err) {}
 }, false);
 
 (function() {
-  var sx = 0, sy = 0;
-  document.addEventListener("touchstart", function(e) {
+  var sx = 0, sy = 0, tracking = false;
+  window.addEventListener("touchstart", function(e) {
     if (e.touches && e.touches.length === 1) {
       sx = e.touches[0].clientX;
       sy = e.touches[0].clientY;
+      tracking = true;
     }
   }, { passive: true });
-  document.addEventListener("touchend", function(e) {
-    if (!e.changedTouches || e.changedTouches.length === 0) return;
+  window.addEventListener("touchend", function(e) {
+    if (!tracking || !e.changedTouches || e.changedTouches.length === 0) return;
+    tracking = false;
     var dx = e.changedTouches[0].clientX - sx;
     var dy = e.changedTouches[0].clientY - sy;
-    if ((sx <= 45 || dx > 85) && dx > 65 && Math.abs(dy) < 60) {
+    if (dx > 60 && Math.abs(dy) < 75) {
       kkNavigateBack();
     }
   }, { passive: true });
@@ -2261,6 +2612,7 @@ window.addEventListener("load", function() {
     savedFont = localStorage.getItem("kk_font_px") || "16";
     sessTok = sessionStorage.getItem("kk_sess_tok") || "";
     history.replaceState({ scr: "home" }, "", "#scr-home");
+    try { history.pushState({ scr: "home" }, "", "#scr-home"); } catch (e) {}
   } catch (e) {}
 
   var fSz = parseInt(savedFont, 10) || 16;
