@@ -354,7 +354,6 @@ textarea { min-height: 78px; resize: vertical; }
 
 .khand-card.is-locked { opacity: 0.72; border-style: dashed; }
 
-/* स्वाध्याय पाठ के ३ स्थिर कार्ड्स */
 .reader-three-wrap { display: flex; flex-direction: column; height: calc(100dvh - 84px); gap: 6px; }
 
 .reader-top-card {
@@ -1109,7 +1108,8 @@ var kkState = {
   shodhModalTopicId: 0,
   notifierTimer: null,
   popupShown: false,
-  promoShown: false
+  promoShown: false,
+  handlingPopState: false
 };
 
 function kkEsc(s) {
@@ -1123,8 +1123,8 @@ function kkTrackHindi(trk) {
 function kkGetDeviceKey() {
   var dk = "";
   try {
-    dk = localStorage.getItem("kk_device_key") || "";
-    if (!dk) {
+    dk = (localStorage.getItem("kk_device_key") || "").replace(/[^a-zA-Z0-9._:-]/g, "");
+    if (dk.length < 8) {
       dk = "dev_" + Math.random().toString(36).slice(2, 12) + "_" + Date.now().toString(36);
       localStorage.setItem("kk_device_key", dk);
     }
@@ -1161,14 +1161,25 @@ function kkApi(params, method) {
   var p = Object.assign({ app_code: KK_APP_CODE }, params || {});
   if (kkState.token && !p.token) p.token = kkState.token;
   var m = (method || "POST").toUpperCase();
-  var usp = new URLSearchParams(p).toString();
   var url = KK_API_URL;
   var body = null;
+
   if (m === "GET") {
+    var usp = new URLSearchParams(p).toString();
     url += (url.indexOf("?") === -1 ? "?" : "&") + usp;
   } else {
-    body = usp;
+    var fd = new URLSearchParams();
+    Object.keys(p).forEach(function(k) {
+      var val = p[k];
+      if (Array.isArray(val)) {
+        val.forEach(function(item) { fd.append(k, String(item)); });
+      } else if (val !== undefined && val !== null) {
+        fd.append(k, String(val));
+      }
+    });
+    body = fd.toString();
   }
+
   return new Promise(function(resolve) {
     try {
       var xhr = new XMLHttpRequest();
@@ -1180,6 +1191,8 @@ function kkApi(params, method) {
           if (xhr.status >= 200 && xhr.status < 300) {
             try { resolve(JSON.parse(xhr.responseText)); }
             catch (e) { resolve({ status: "error", message: "सर्वर से अमान्य JSON मिला।" }); }
+          } else if (xhr.status === 429) {
+            resolve({ status: "error", message: "बहुत अधिक प्रयास। कृपया कुछ देर बाद पुनः प्रयास करें।" });
           } else {
             resolve({ status: "error", message: "नेटवर्क त्रुटि (HTTP " + xhr.status + ")।" });
           }
@@ -1395,10 +1408,10 @@ function kkTryBiometricLogin() {
   var enabled = false, lastEmail = "";
   try {
     enabled = localStorage.getItem("kk_bio_enabled") === "1";
-    lastEmail = (localStorage.getItem("kk_bio_last_email") || document.getElementById("inp-login-email").value || "").trim();
+    lastEmail = (document.getElementById("inp-login-email").value || localStorage.getItem("kk_bio_last_email") || "").trim();
   } catch (e) {}
   if (!enabled) { kkShowNotifier("सेटिंग में बायोमीट्रिक लॉगिन ऑन करें।", false); return; }
-  if (!lastEmail) { kkShowNotifier("कृपया पहले पंजीकृत ईमेल लिखें या लॉगिन करें।", false); return; }
+  if (!lastEmail) { kkShowNotifier("कृपया पहले पंजीकृत ईमेल लिखें या पासवर्ड से लॉगिन करें।", false); return; }
 
   kkRequestDeviceBiometricVerification().then(function(verified) {
     if (!verified) {
@@ -1415,13 +1428,16 @@ function kkTryBiometricLogin() {
         kkState.token = res.token || "";
         kkState.user = res.user || null;
         if (Array.isArray(res.sections_data) && res.sections_data.length > 0) kkState.sections = res.sections_data;
-        try { sessionStorage.setItem("kk_sess_tok", kkState.token); } catch (e) {}
+        try {
+          sessionStorage.setItem("kk_sess_tok", kkState.token);
+          localStorage.setItem("kk_bio_last_email", lastEmail);
+        } catch (e) {}
         kkCloseAuth();
         kkRenderAll();
         kkLoadQueries();
         kkShowNotifier(res.message || "बायोमीट्रिक लॉगिन सफल!", true);
       } else {
-        kkShowNotifier((res && res.message) || "बायोमीट्रिक लॉगिन असफल।", false);
+        kkShowNotifier((res && res.message) || "बायोमीट्रिक लॉगिन असफल। पहले पासवर्ड से लॉगिन करें।", false);
       }
     });
   });
@@ -1587,7 +1603,7 @@ function kkStepReaderFont(delta) {
 function kkIsKhandUnlocked(kNum) {
   var k = Number(kNum || 1);
   if (k <= 1 || [18, 19, 20].indexOf(k) !== -1) return true;
-  if (k === 17) return false; // खण्ड 17 कोई सामान्य पाठ खण्ड नहीं है
+  if (k === 17) return false;
   if (!kkState.user) return false;
   return Number(kkState.user.last_passed_quiz || 0) >= (k - 1) || Number(kkState.user.unlocked_paath || 1) >= k;
 }
@@ -1613,6 +1629,17 @@ function kkOpenKhandChapters(sec) {
   kkState.readerIdx = 0;
   kkGo("reader");
   kkRenderReader();
+}
+
+function kkOpenKhandByNumber(kNum) {
+  var target = Number(kNum || 1);
+  for (var i = 0; i < kkState.sections.length; i++) {
+    if (Number(kkState.sections[i].khand_number) === target) {
+      kkOpenKhandChapters(kkState.sections[i]);
+      return;
+    }
+  }
+  kkOpenKhandChapters({ id: target, khand_number: target, title: "खण्ड " + target, chapters: [] });
 }
 
 function kkOpenSpecialKhand(kNum, label) {
@@ -1737,7 +1764,7 @@ function kkRenderStudyCards() {
     html += '<div class="khand-card' + (open ? '' : ' is-locked') + '">' +
       '<span class="small-khand-pill">' + (open ? '🔓' : '🔒') + ' खण्ड ' + n + '</span>' +
       '<div style="font-size:0.84rem;font-weight:700;">' + kkEsc(sec.title || ("खण्ड " + n)) + '</div>' +
-      '<button type="button" class="pill-btn" ' + (open ? '' : 'disabled') + ' onclick=\'kkOpenKhandChapters(' + JSON.stringify(sec).replace(/'/g, "&#39;") + ')\'>' + (open ? '📖 खोलें' : '🔒 लॉक') + '</button>' +
+      '<button type="button" class="pill-btn" ' + (open ? '' : 'disabled') + ' onclick="kkOpenKhandByNumber(' + n + ')">' + (open ? '📖 खोलें' : '🔒 लॉक') + '</button>' +
       '</div>';
   }
   wrap.innerHTML = html;
@@ -1750,13 +1777,7 @@ function kkGetCurrentKhandNumber() {
 
 function kkStartCurrentStudy() {
   var targetK = kkGetCurrentKhandNumber();
-  for (var i = 0; i < kkState.sections.length; i++) {
-    if (Number(kkState.sections[i].khand_number) === targetK) {
-      kkOpenKhandChapters(kkState.sections[i]);
-      return;
-    }
-  }
-  kkGo("study");
+  kkOpenKhandByNumber(targetK);
 }
 
 function kkIsHomeQuizWait5Days() {
@@ -2136,7 +2157,7 @@ function kkRenderShodhScreen() {
   var canChoose = !!(u && target && target.rawStatus === "READY" && Number(target.pctNum || 0) >= target.reqPct && target.prevApproved);
   var canSubmit = !!(u && kkIsWithin24h(u));
   var approvedCnt = u ? Number(u.total_approved_shodh || 0) : 0;
-  var canMarmagya = !!(u && approvedCnt >= 16);
+  var canMarmagya = !!(u && approvedCnt >= 16 && u.marmagya_qualified);
   var repeatAllowedKhands = [1, 6, 9, 13, 16];
   var canRepeat = !!(u && repeatAllowedKhands.indexOf(approvedCnt) !== -1);
 
@@ -2522,12 +2543,15 @@ document.addEventListener("backbutton", function(e) {
 }, false);
 
 window.addEventListener("popstate", function() {
+  if (kkState.handlingPopState) return;
+  kkState.handlingPopState = true;
   var hasModal = !!document.querySelector(".modal-bg.open");
   var hasDrawer = document.getElementById("kk-drawer-bg") && document.getElementById("kk-drawer-bg").classList.contains("open");
   if (hasModal || hasDrawer || kkState.historyStack.length > 1 || kkState.screen !== "home") {
     kkNavigateBack();
     kkPrimeHistoryGuard();
   }
+  setTimeout(function() { kkState.handlingPopState = false; }, 60);
 }, false);
 
 (function() {
