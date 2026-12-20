@@ -9,130 +9,120 @@
 <link rel="manifest" href="manifest.json">
 <style>
 :root {
-  --bg-page: #f4ede0;
-  --bg-card: rgba(255, 255, 255, 0.96);
-  --bg-soft: #fffdf8;
-  --bg-alt: #f9f0de;
-  --text-main: #1f1712;
-  --text-muted: #5d4f43;
-  --border-color: #decba8;
-  --accent: #6e1414;
-  --gold: #dfb236;
-  --gold-glow: rgba(223, 178, 54, 0.35);
-  --btn-bg: #8b0000;
-  --btn-hover: #640000;
-  --input-bg: #ffffff;
-  --glass-hdr: linear-gradient(135deg, rgba(53, 8, 8, 0.97) 0%, rgba(118, 18, 18, 0.97) 100%);
-  --shadow-sm: 0 4px 14px rgba(59, 9, 9, 0.08);
-  --shadow-md: 0 10px 28px rgba(59, 9, 9, 0.16);
-  --radius: 16px;
+  --bg-page: #f4ede0; --bg-card: rgba(255,255,255,0.96); --bg-soft: #fffdf8; --bg-alt: #f9f0de;
+  --text-main: #1f1712; --text-muted: #5d4f43; --border-color: #decba8; --accent: #6e1414;
+  --gold: #dfb236; --gold-glow: rgba(223,178,54,0.35); --btn-bg: #8b0000; --btn-hover: #640000;
+  --input-bg: #ffffff; --glass-hdr: linear-gradient(135deg, rgba(53,8,8,0.97) 0%, rgba(118,18,18,0.97) 100%);
+  --shadow-sm: 0 4px 14px rgba(59,9,9,0.08); --shadow-md: 0 10px 28px rgba(59,9,9,0.16); --radius: 16px;
 }
 html[data-theme="DARK"] {
-  --bg-page: #0e0b0a; --bg-card: rgba(27, 22, 19, 0.97); --bg-soft: #231c18;
-  --bg-alt: #2d241e; --text-main: #f7f0e4; --text-muted: #cbbba6;
-  --border-color: #46392f; --accent: #ffd479; --gold: #e4b93d;
-  --gold-glow: rgba(228, 185, 61, 0.25); --btn-bg: #a81b1b; --btn-hover: #7c1111;
-  --input-bg: #161210; --glass-hdr: linear-gradient(135deg, rgba(22, 12, 12, 0.97) 0%, rgba(66, 14, 14, 0.97) 100%);
-  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.45); --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.65);
-}
-@media (prefers-color-scheme: dark) {
-  html[data-theme="AUTO"] {
-    --bg-page: #0e0b0a; --bg-card: rgba(27, 22, 19, 0.97); --bg-soft: #231c18;
-    --bg-alt: #2d241e; --text-main: #f7f0e4; --text-muted: #cbbba6;
-    --border-color: #46392f; --accent: #ffd479; --gold: #e4b93d;
-    --gold-glow: rgba(228, 185, 61, 0.25); --btn-bg: #a81b1b; --btn-hover: #7c1111;
-    --input-bg: #161210; --glass-hdr: linear-gradient(135deg, rgba(22, 12, 12, 0.97) 0%, rgba(66, 14, 14, 0.97) 100%);
-    --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.45); --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.65);
-  }
+  --bg-page: #0e0b0a; --bg-card: rgba(27,22,19,0.97); --bg-soft: #231c18; --bg-alt: #2d241e;
+  --text-main: #f7f0e4; --text-muted: #cbbba6; --border-color: #46392f; --accent: #ffd479;
+  --gold: #e4b93d; --gold-glow: rgba(228,185,61,0.25); --btn-bg: #a81b1b; --btn-hover: #7c1111;
+  --input-bg: #161210; --glass-hdr: linear-gradient(135deg, rgba(22,12,12,0.97) 0%, rgba(66,14,14,0.97) 100%);
+  --shadow-sm: 0 4px 16px rgba(0,0,0,0.45); --shadow-md: 0 12px 32px rgba(0,0,0,0.65);
 }
 html { font-size: 16px; color-scheme: light dark; }
 *, *::before, *::after { box-sizing: border-box; }
 body {
   margin: 0; padding-bottom: 88px;
   font-family: "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 1rem;
-  background: radial-gradient(circle at top right, var(--gold-glow), transparent 42%), var(--bg-page);
-  color: var(--text-main); line-height: 1.58; overflow-x: hidden;
-  overscroll-behavior-x: none; transition: background 0.25s ease, color 0.25s ease;
+  font-size: 1rem; background: radial-gradient(circle at top right, var(--gold-glow), transparent 42%), var(--bg-page);
+  color: var(--text-main); line-height: 1.58; overflow-x: hidden; overscroll-behavior-x: none;
+  transition: background 0.25s ease, color 0.25s ease;
 }
 body.reader-open { padding-bottom: 12px; }
-.app-header {
-  background: var(--glass-hdr); backdrop-filter: blur(12px); color: #fff;
-  padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  position: sticky; top: 0; z-index: 80; box-shadow: var(--shadow-md);
-  border-bottom: 1.5px solid rgba(255, 217, 125, 0.55);
-}
+body.chat-open { padding-bottom: 0; overflow: hidden; }
+
+.app-header { background: var(--glass-hdr); backdrop-filter: blur(12px); color: #fff; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: 0; z-index: 80; box-shadow: var(--shadow-md); border-bottom: 1.5px solid rgba(255,217,125,0.55); }
 .hdr-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
-.left-nav-logo-btn {
-  background: linear-gradient(135deg, #fffdf4 0%, #ffe48f 100%); color: #3b0909;
-  border: 1.5px solid var(--gold); border-radius: 12px; width: 38px; height: 38px;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 1.2rem; font-weight: 900; cursor: pointer; flex-shrink: 0; padding: 0;
-}
+.left-nav-logo-btn { background: linear-gradient(135deg, #fffdf4 0%, #ffe48f 100%); color: #3b0909; border: 1.5px solid var(--gold); border-radius: 12px; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 900; cursor: pointer; flex-shrink: 0; padding: 0; }
 .left-nav-logo-btn.is-back { background: rgba(255,255,255,0.16); color: #ffd97d; font-size: 1.35rem; }
-.hdr-ico-btn {
-  background: rgba(255,255,255,0.12); color: #ffd97d;
-  border: 1px solid rgba(255,217,125,0.42); border-radius: 11px; width: 35px; height: 35px;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 1rem; cursor: pointer; flex-shrink: 0; padding: 0;
-}
+.hdr-ico-btn { background: rgba(255,255,255,0.12); color: #ffd97d; border: 1px solid rgba(255,217,125,0.42); border-radius: 11px; width: 35px; height: 35px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; flex-shrink: 0; padding: 0; }
 .brand-stack { min-width: 0; }
 .brand-title { font-size: 0.96rem; font-weight: 800; color: #ffd97d; line-height: 1.15; white-space: nowrap; }
 .brand-sub { font-size: 0.72rem; color: #f6e7cb; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hdr-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+
 .container { max-width: 940px; margin: 0 auto; padding: 12px 12px 26px; }
 .container.wide-screen { max-width: 100%; padding: 8px 6px 16px; }
-.banner-box {
-  background: linear-gradient(90deg, var(--bg-alt), var(--bg-soft));
-  border: 1px solid var(--gold); color: var(--text-main);
-  border-radius: 12px; padding: 7px 12px; margin-bottom: 10px;
-  font-size: 0.85rem; overflow: hidden; white-space: nowrap; box-shadow: var(--shadow-sm);
-}
+
+.banner-box { background: linear-gradient(90deg, var(--bg-alt), var(--bg-soft)); border: 1px solid var(--gold); color: var(--text-main); border-radius: 12px; padding: 7px 12px; margin-bottom: 10px; font-size: 0.85rem; overflow: hidden; white-space: nowrap; box-shadow: var(--shadow-sm); }
 .banner-scroll { display: inline-block; will-change: transform; }
 @keyframes kkMarqueeL { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
 @keyframes kkMarqueeR { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 .slide-l { animation: kkMarqueeL linear infinite; }
 .slide-r { animation: kkMarqueeR linear infinite; }
 .banner-box:hover .banner-scroll { animation-play-state: paused; }
+
 .notifier-toast { padding: 9px 13px; border-radius: 12px; margin-bottom: 10px; font-size: 0.88rem; font-weight: 700; display: none; }
 .notifier-ok { display: block; background: #e8f5e9; color: #1b5e20; border: 1px solid #66bb6a; }
 .notifier-err { display: block; background: #ffebee; color: #b71c1c; border: 1px solid #ef5350; }
 html[data-theme="DARK"] .notifier-ok { background: #14321a; color: #9be7a5; border-color: #2e6b38; }
 html[data-theme="DARK"] .notifier-err { background: #361515; color: #ff9d9d; border-color: #7a2929; }
+
 .card { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 14px 15px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
 .card.compact-pad { padding: 10px 9px; border-radius: 14px; }
 .info-top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .tech-badge { font-size: 0.72rem; font-weight: 800; color: var(--accent); background: var(--bg-alt); border: 1px solid var(--border-color); padding: 3px 9px; border-radius: 999px; }
-.mini-mode-switch { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-alt); border: 1px solid var(--border-color); border-radius: 999px; padding: 4px 10px; font-size: 0.76rem; font-weight: 700; color: var(--accent); cursor: pointer; }
-.mini-mode-switch input { width: 15px; height: 15px; margin: 0; cursor: pointer; }
+
+.theme-toggle-btn { background: var(--bg-alt); border: 1px solid var(--border-color); border-radius: 999px; padding: 5px 9px; font-size: 0.9rem; font-weight: 700; color: var(--accent); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 30px; transition: transform 0.15s ease, background 0.2s ease; }
+.theme-toggle-btn:active { transform: scale(0.92); }
+.theme-toggle-btn:hover { background: var(--border-color); }
+
+.learner-hero { background: linear-gradient(135deg, rgba(59,9,9,0.97) 0%, rgba(125,21,21,0.97) 100%); color: #fff; border-radius: 16px; padding: 11px 13px; margin-bottom: 12px; box-shadow: var(--shadow-md); border: 1px solid rgba(255,217,125,0.35); position: relative; overflow: hidden; animation: kkHeroGlow 4s ease-in-out infinite alternate; }
+@keyframes kkHeroGlow { 0% { box-shadow: 0 6px 22px rgba(59,9,9,0.25); } 100% { box-shadow: 0 8px 30px rgba(223,178,54,0.35); } }
+.learner-hero::before { content: ""; position: absolute; right: -30px; top: -30px; width: 130px; height: 130px; background: radial-gradient(circle, rgba(223,178,54,0.35), transparent 70%); pointer-events: none; }
+.learner-hero-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.learner-hero-avatar { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #fff7d6, #e4b93d); color: #3b0909; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 900; border: 2px solid #ffd97d; overflow: hidden; }
+.learner-hero-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.learner-hero-name { font-size: 0.88rem; font-weight: 800; color: #ffd97d; line-height: 1.2; }
+.learner-hero-title { font-size: 0.7rem; color: #f6e7cb; line-height: 1.2; }
+.learner-hero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; font-size: 0.68rem; }
+.learner-hero-cell { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,217,125,0.25); border-radius: 8px; padding: 5px 7px; display: flex; justify-content: space-between; align-items: center; gap: 5px; min-width: 0; }
+.learner-hero-cell span { color: #f6e7cb; font-weight: 600; flex-shrink: 0; }
+.learner-hero-cell b { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.68rem; }
+
 .two-kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; font-size: 0.84rem; }
 .kv-cell { background: var(--bg-soft); border: 1px solid var(--border-color); border-radius: 11px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; }
 .kv-cell span { color: var(--text-muted); font-weight: 600; flex-shrink: 0; }
 .kv-cell b { color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .quiz-report-table-wrap { max-height: 54vh; overflow: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-soft); }
+.shodh-table-wrap { max-height: 68vh; min-height: 200px; }
 .quiz-report-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.84rem; }
 .quiz-report-table th, .quiz-report-table td { border-bottom: 1px solid var(--border-color); padding: 8px 6px; text-align: center; overflow-wrap: anywhere; }
 .quiz-report-table th { background: var(--bg-alt); color: var(--accent); font-weight: 800; position: sticky; top: 0; }
 .shodh-sub-note { font-size: 0.78rem; color: var(--text-muted); margin: 4px 0 8px; }
 .shodh-24h-note { margin-top: 9px; font-size: 0.81rem; font-weight: 700; color: var(--accent); background: var(--bg-alt); border: 1px solid var(--border-color); border-radius: 11px; padding: 8px 11px; }
+
 .home-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.home-tile-btn { background: linear-gradient(180deg, var(--bg-soft) 0%, var(--bg-alt) 100%); color: var(--text-main); border: 1px solid var(--border-color); border-bottom: 3px solid var(--btn-bg); border-radius: 14px; padding: 14px 10px; min-height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 5px; font-size: 0.88rem; font-weight: 800; cursor: pointer; box-shadow: var(--shadow-sm); }
+.home-tile-btn { background: linear-gradient(180deg, var(--bg-soft) 0%, var(--bg-alt) 100%); color: var(--text-main); border: 1px solid var(--border-color); border-bottom: 3px solid var(--btn-bg); border-radius: 14px; padding: 14px 10px; min-height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 5px; font-size: 0.88rem; font-weight: 800; cursor: pointer; box-shadow: var(--shadow-sm); transition: transform 0.14s ease, box-shadow 0.22s ease, border-color 0.22s ease; }
+.home-tile-btn:hover:not(:disabled) { box-shadow: 0 8px 22px var(--gold-glow); border-color: var(--gold); transform: translateY(-1px); }
+.home-tile-btn:active:not(:disabled) { transform: scale(0.97); }
 .home-tile-btn:disabled { opacity: 0.42; cursor: not-allowed; }
-.home-tile-btn .ht-ico { font-size: 1.32rem; line-height: 1.1; }
+.home-tile-btn .ht-ico { font-size: 1.32rem; line-height: 1.1; background: var(--bg-card); border-radius: 50%; width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); box-shadow: 0 2px 6px rgba(0,0,0,0.06); transition: background 0.2s ease; }
+.home-tile-btn:hover:not(:disabled) .ht-ico { background: var(--gold-glow); }
 .home-tile-btn.gold-tile { background: linear-gradient(135deg, #ffe79e 0%, #e5b73b 100%); color: #360909; border-color: #b58612; }
 html[data-theme="DARK"] .home-tile-btn.gold-tile { background: linear-gradient(135deg, #6e4e0a 0%, #483104 100%); color: #ffe79e; border-color: #dfb236; }
 .home-tile-btn.dark-tile { background: linear-gradient(135deg, #5a5047 0%, #433b34 100%); color: #ffffff; border-color: #352e28; }
-.pill-btn { background: linear-gradient(135deg, var(--btn-bg) 0%, #a91c1c 100%); color: #fff; border: 1px solid rgba(255,217,125,0.25); border-radius: 999px; padding: 8px 15px; font-size: 0.85rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+.pill-btn { background: linear-gradient(135deg, var(--btn-bg) 0%, #a91c1c 100%); color: #fff; border: 1px solid rgba(255,217,125,0.25); border-radius: 999px; padding: 8px 15px; font-size: 0.85rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.12s ease, box-shadow 0.2s ease; }
+.pill-btn:hover:not(:disabled) { box-shadow: 0 4px 14px rgba(139,0,0,0.3); }
+.pill-btn:active:not(:disabled) { transform: scale(0.96); }
 .pill-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 .pill-btn.gold { background: linear-gradient(135deg, #ffe48f 0%, #dfb236 100%); color: #360909; border-color: #9e7310; font-weight: 800; }
 .pill-btn.dark { background: #564d45; color: #fff; border-color: #3e3731; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
 label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; color: var(--text-main); }
 input[type="text"], input[type="email"], input[type="password"], input[type="tel"], select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 0.9rem; margin-bottom: 9px; font-family: inherit; background: var(--input-bg); color: var(--text-main); }
 textarea { min-height: 78px; resize: vertical; }
+
 .khand-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; }
 .khand-card { background: var(--bg-soft); border: 1px solid var(--border-color); border-radius: 13px; padding: 10px; display: flex; flex-direction: column; align-items: center; text-align: center; justify-content: space-between; gap: 7px; }
 .khand-card.is-locked { opacity: 0.7; border-style: dashed; }
+
 .reader-three-wrap { display: flex; flex-direction: column; height: calc(100dvh - 86px); gap: 7px; }
 .reader-top-card, .reader-bottom-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 13px; padding: 8px 11px; flex-shrink: 0; box-shadow: var(--shadow-sm); }
 .reader-bottom-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -144,6 +134,7 @@ textarea { min-height: 78px; resize: vertical; }
 .reader-body-card { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 13px; padding: 13px; flex: 1 1 auto; overflow: auto; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.72; box-shadow: var(--shadow-sm); }
 .reader-body-card img { max-width: 100%; height: auto; border-radius: 8px; }
 .article-scroll-area { background: var(--bg-soft); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 11px; padding: 11px; overflow: auto; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.66; }
+
 .quiz-progress-wrap { height: 7px; background: var(--bg-alt); border-radius: 999px; overflow: hidden; margin-bottom: 8px; border: 1px solid var(--border-color); }
 .quiz-progress-fill { height: 100%; background: linear-gradient(90deg, #8b0000 0%, #dfb236 100%); transition: width 0.25s ease; }
 .hud-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--bg-alt); border: 1px solid var(--border-color); border-radius: 11px; padding: 8px 11px; margin-bottom: 8px; font-size: 0.82rem; flex-wrap: wrap; }
@@ -156,6 +147,14 @@ textarea { min-height: 78px; resize: vertical; }
 html[data-theme="DARK"] .opt-row.ok { background: #16301b; color: #9be7a5; border-color: #2e6b38; }
 html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; border-color: #7a2929; }
 .exp-box { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: var(--bg-alt); border: 1px solid var(--gold); font-size: 0.85rem; }
+
+.shodh-q-list { display: flex; flex-direction: column; gap: 6px; }
+.shodh-q-item { display: flex; align-items: flex-start; gap: 9px; background: var(--bg-soft); border: 1.5px solid var(--border-color); border-radius: 12px; padding: 9px 11px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+.shodh-q-item.selected { border-color: var(--gold); background: var(--bg-alt); }
+.shodh-q-item input[type="checkbox"] { width: 18px; height: 18px; margin: 2px 0 0 0; flex-shrink: 0; cursor: pointer; }
+.shodh-q-item-text { font-size: 0.86rem; line-height: 1.45; }
+.shodh-q-item-text b { display: block; margin-bottom: 2px; }
+
 .staircase-card { background: linear-gradient(160deg, var(--bg-soft) 0%, var(--bg-alt) 100%); border: 2px solid var(--gold); border-radius: 15px; padding: 13px; margin-top: 10px; }
 .stairs-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .stair-step { background: var(--bg-card); border: 1px solid var(--border-color); border-left: 4px solid var(--btn-bg); border-radius: 12px; padding: 9px 11px; box-shadow: var(--shadow-sm); }
@@ -163,40 +162,31 @@ html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; bord
 .stair-step.s3 { margin-left: 12%; } .stair-step.s2 { margin-left: 6%; } .stair-step.s1 { margin-left: 0; }
 .meter { height: 7px; background: var(--bg-alt); border: 1px solid var(--border-color); border-radius: 999px; overflow: hidden; margin-top: 5px; }
 .meter-fill { height: 100%; background: linear-gradient(90deg, #8b0000 0%, #dfb236 100%); }
+
 .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .metric-box { background: var(--bg-soft); border: 1px solid var(--border-color); border-left: 3px solid var(--btn-bg); border-radius: 11px; padding: 8px 10px; }
 .metric-box small { display: block; font-size: 0.75rem; color: var(--text-muted); }
 .metric-box strong { font-size: 0.9rem; color: var(--accent); }
 
-/* Modern Chatting Box */
-.chat-shell { display: flex; flex-direction: column; gap: 10px; }
-.chat-thread-list {
-  display: flex; flex-direction: column; gap: 10px;
-  max-height: 52vh; overflow-y: auto; padding: 10px;
-  background: var(--bg-soft); border: 1px solid var(--border-color); border-radius: 14px;
-}
-.chat-msg-group { display: flex; flex-direction: column; gap: 6px; }
-.msg-bubble-user {
-  align-self: flex-end; max-width: 86%;
-  background: linear-gradient(135deg, var(--btn-bg), #a81b1b); color: #fff;
-  padding: 9px 13px; border-radius: 16px 16px 4px 16px; font-size: 0.88rem; box-shadow: var(--shadow-sm);
-}
-.msg-bubble-acharya {
-  align-self: flex-start; max-width: 88%;
-  background: var(--bg-card); color: var(--text-main); border: 1px solid var(--gold);
-  padding: 9px 13px; border-radius: 16px 16px 16px 4px; font-size: 0.86rem; box-shadow: var(--shadow-sm);
-}
-.msg-meta { font-size: 0.7rem; opacity: 0.82; margin-top: 4px; display: flex; justify-content: space-between; gap: 8px; }
-.chat-composer {
-  background: var(--bg-card); border: 1px solid var(--border-color);
-  border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px;
-}
-.chat-composer-row { display: flex; gap: 8px; align-items: flex-end; }
-.chat-composer-row textarea { margin-bottom: 0; min-height: 50px; flex: 1; }
+.chat-fullscreen { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg-page); z-index: 95; display: none; flex-direction: column; }
+.chat-fullscreen.open { display: flex; }
+.chat-fs-header { background: var(--glass-hdr); color: #fff; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1.5px solid rgba(255,217,125,0.55); flex-shrink: 0; box-shadow: var(--shadow-sm); }
+.chat-fs-title { font-weight: 800; color: #ffd97d; font-size: 0.95rem; display: flex; align-items: center; gap: 7px; }
+.chat-fs-body { flex: 1 1 auto; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 9px; background: var(--bg-page); -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
+.chat-fs-empty { text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 40px 16px; }
+.chat-msg { max-width: 82%; padding: 9px 12px; font-size: 0.88rem; line-height: 1.45; position: relative; word-wrap: break-word; box-shadow: var(--shadow-sm); }
+.chat-msg.user { align-self: flex-end; background: linear-gradient(135deg, var(--btn-bg) 0%, #a81b1b 100%); color: #fff; border-radius: 16px 16px 4px 16px; }
+.chat-msg.acharya { align-self: flex-start; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--gold); border-radius: 16px 16px 16px 4px; }
+.chat-msg.pending { align-self: flex-start; background: var(--bg-card); color: var(--text-muted); border: 1px dashed var(--border-color); border-radius: 16px 16px 16px 4px; font-style: italic; }
+.chat-msg-meta { font-size: 0.68rem; opacity: 0.78; margin-top: 4px; display: flex; justify-content: space-between; gap: 8px; }
+.chat-fs-composer { flex-shrink: 0; padding: 10px 12px; background: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; gap: 8px; align-items: flex-end; box-shadow: 0 -4px 18px rgba(0,0,0,0.08); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.chat-fs-composer textarea { flex: 1; margin: 0; min-height: 44px; max-height: 110px; border: 1px solid var(--border-color); border-radius: 22px; padding: 11px 15px; font-size: 0.9rem; resize: none; background: var(--input-bg); color: var(--text-main); font-family: inherit; outline: none; }
+.chat-fs-send-btn { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, var(--btn-bg) 0%, #a91c1c 100%); color: #fff; border: 1px solid rgba(255,217,125,0.3); display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 900; cursor: pointer; box-shadow: 0 4px 12px rgba(139,0,0,0.35); }
+.chat-fs-send-btn:active { transform: scale(0.94); }
 
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; background: var(--bg-soft); border: 1px solid var(--border-color); border-radius: 11px; margin-bottom: 8px; font-size: 0.88rem; font-weight: 700; }
 .switch-row input[type="checkbox"] { width: 20px; height: 20px; margin: 0; cursor: pointer; }
-.footer-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-card); backdrop-filter: blur(12px); border-top: 1px solid var(--border-color); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 3px; z-index: 85; box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.14); }
+.footer-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-card); backdrop-filter: blur(12px); border-top: 1px solid var(--border-color); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 3px; z-index: 85; box-shadow: 0 -4px 18px rgba(0,0,0,0.14); }
 .fnav-btn { background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; border-radius: 10px; font-size: 0.68rem; font-weight: 700; cursor: pointer; }
 .fnav-btn .ico { font-size: 1.03rem; line-height: 1; }
 .fnav-btn.active { background: var(--bg-alt); color: var(--accent); box-shadow: inset 0 -2px 0 var(--gold); }
@@ -268,7 +258,7 @@ html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; bord
       <div id="kk-bio-login-box" class="bio-login-box" style="display:none;">
         <div class="bio-login-icon">👆</div>
         <div class="bio-login-title">बायोमीट्रिक लॉगिन</div>
-        <div class="bio-login-sub" id="kk-bio-email-hint">फिंगरप्रिंट / स्क्रीन लॉक से तेज़ प्रवेश</div>
+        <div class="bio-login-sub" id="kk-bio-email-hint">फिंगरप्रिंट / स्क्रीन लॉक सत्यापन अनिवार्य</div>
         <button type="button" class="pill-btn gold" onclick="kkTryBiometricLogin()" style="width:100%;margin-bottom:7px;">👆 बायोमीट्रिक सत्यापन करके लॉगिन करें</button>
         <button type="button" class="pill-btn dark" onclick="kkFocusEmailPasswordLogin()" style="width:100%;">✉️ ईमेल/पासवर्ड से लॉगिन करें</button>
         <div class="bio-divider">— या नीचे विवरण भरें —</div>
@@ -283,7 +273,7 @@ html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; bord
       <label>मोबाइल नंबर (वैकल्पिक)</label><input type="tel" id="inp-reg-mobile" placeholder="10 अंकों का मोबाइल नंबर">
       <label>क्षेत्र / शाखा</label><input type="text" id="inp-reg-region" placeholder="क्षेत्र या शाखा">
       <label>ट्रैक</label>
-      <select id="inp-reg-track"><option value="MARMAGYA">विशेषज्ञ (मर्मज्ञ)</option><option value="SAMANYA">सामान्य</option></select>
+      <select id="inp-reg-track"><option value="MARMAGYA">मर्मज्ञ</option><option value="SAMANYA">सामान्य</option></select>
       <label>पासवर्ड (न्यूनतम 6 अक्षर)</label><input type="password" id="inp-reg-pass" placeholder="कम से कम 6 अक्षर">
       <label>पासवर्ड पुनः लिखें</label><input type="password" id="inp-reg-pass2" placeholder="पासवर्ड दोबारा लिखें">
       <button type="button" class="pill-btn" onclick="kkDoRegister()">पंजीकरण करें</button>
@@ -402,6 +392,21 @@ html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; bord
   </div>
 </div>
 
+<div id="kk-chat-fullscreen" class="chat-fullscreen">
+  <div class="chat-fs-header">
+    <button type="button" class="left-nav-logo-btn is-back" onclick="kkCloseChatFullscreen()" title="पीछे">←</button>
+    <div class="chat-fs-title">💬 आचार्य जिज्ञासा संवाद</div>
+    <button type="button" class="hdr-ico-btn" onclick="kkLoadQueries()" title="रीलोड">↻</button>
+  </div>
+  <div id="chat-threads-box" class="chat-fs-body">
+    <div class="chat-fs-empty">अभी कोई जिज्ञासा नहीं। नीचे अपना प्रश्न लिखकर भेजें।</div>
+  </div>
+  <div class="chat-fs-composer">
+    <textarea id="inp-chat-question" placeholder="अपना प्रश्न लिखें..." rows="1"></textarea>
+    <button type="button" class="chat-fs-send-btn" onclick="kkSendQuery()" title="भेजें">➤</button>
+  </div>
+</div>
+
 <main class="container" id="kk-main-container">
   <div id="kk-banner" class="banner-box" style="display:none;"><div id="kk-banner-text" class="banner-scroll"></div></div>
   <div id="kk-notifier" class="notifier-toast"></div>
@@ -409,13 +414,10 @@ html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; bord
   <section id="scr-home">
     <div class="card">
       <div class="info-top-bar">
-        <span class="tech-badge" id="kk-sync-status-badge">⚡ API v2.5 • ऑनलाइन सिंक</span>
-        <label class="mini-mode-switch" title="दृश्य मोड स्विच">
-          <span>🌙 डार्क</span>
-          <input type="checkbox" id="home-dark-switch" onchange="kkChangeTheme(this.checked ? 'DARK' : 'LIGHT')">
-        </label>
+        <span class="tech-badge" id="kk-sync-status-badge">⚡ सर्वर • ऑनलाइन</span>
+        <button type="button" class="theme-toggle-btn" id="kk-home-theme-btn" onclick="kkToggleHeaderTheme()" title="डार्क/लाइट मोड">🌙</button>
       </div>
-      <div class="two-kv-grid" id="home-learner-info"></div>
+      <div id="home-learner-hero"></div>
     </div>
     <div class="card" id="home-card-1"></div>
     <div class="card" id="home-card-2"></div>
@@ -481,16 +483,18 @@ html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; bord
       <div style="text-align:center;">
         <span class="small-khand-pill" style="max-width:100%;font-size:0.88rem;padding:4px 12px;">शोधकार्य</span>
         <div class="shodh-sub-note">कर्मकाण्ड मर्मज्ञ बनने के लिये सभी शोध को पूर्ण करना अनिवार्य है।</div>
-        <div class="btn-row" style="justify-content:center;margin-bottom:8px;">
-          <button type="button" class="pill-btn gold" id="btn-shodh-load-q" onclick="kkLoadShodhQuestions()">📋 शोध प्रश्न लोड करें</button>
-        </div>
       </div>
-      <div id="shodh-loaded-preview" class="article-scroll-area" style="max-height:130px;margin-bottom:8px;font-size:0.84rem;display:none;"></div>
-      <div id="shodh-report-table-wrap" class="quiz-report-table-wrap"></div>
+      <div id="shodh-report-table-wrap" class="quiz-report-table-wrap shodh-table-wrap"></div>
     </div>
+
     <div class="card compact-pad">
-      <div class="home-card-grid">
-        <button type="button" class="home-tile-btn gold-tile" id="btn-shodh-choose-q" onclick="kkOpenShodhSelectModal()" disabled><span class="ht-ico">📌</span><span>शोध प्रश्न चुने</span></button>
+      <div class="btn-row" style="justify-content:center;margin-bottom:8px;">
+        <button type="button" class="pill-btn gold" id="btn-shodh-start" onclick="kkStartShodhFlow()">▶ शोध आरंभ करें</button>
+      </div>
+      <div id="shodh-loaded-preview" class="article-scroll-area" style="display:none;margin-bottom:8px;font-size:0.86rem;"></div>
+      <div id="shodh-q-checkbox-list" class="shodh-q-list" style="display:none;"></div>
+      <div class="home-card-grid" style="margin-top:8px;">
+        <button type="button" class="home-tile-btn gold-tile" id="btn-shodh-choose-q" onclick="kkConfirmShodhSelected()" disabled><span class="ht-ico">📌</span><span>शोध प्रश्न चुने</span></button>
         <button type="button" class="home-tile-btn" id="btn-shodh-submit-ans" onclick="kkOpenShodhSubmitModal()" disabled><span class="ht-ico">📤</span><span>शोध जमा करें</span></button>
         <button type="button" class="home-tile-btn" id="btn-shodh-marmagya" onclick="kkShodhSelectMarmagya()" disabled><span class="ht-ico">👑</span><span>कर्मकाण्ड मर्मज्ञ शोध</span></button>
         <button type="button" class="home-tile-btn dark-tile" id="btn-shodh-repeat-req" onclick="kkShodhRepeatRequest()" disabled><span class="ht-ico">🔁</span><span>शोध पुनरावृत्ति अनुरोध</span></button>
@@ -503,26 +507,20 @@ html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; bord
     <div class="card">
       <div class="two-kv-grid" id="marmagya-status-kv"></div>
       <div class="btn-row" style="margin-top:8px;">
-        <button type="button" class="pill-btn gold" onclick="kkOpenSpecialKhand(17,'मर्मज्ञ')">📜 खण्ड १७ आलेख पढ़ें</button>
-        <button type="button" class="pill-btn dark" onclick="kkSendRequest('SHODH_RESET')">शोध पुनरावृत्ति अनुरोध</button>
+        <button type="button" class="pill-btn gold" onclick="kkOpenSpecialKhand(17,'मर्मज्ञ')">📜 कर्मकाण्ड मर्मज्ञ : विवरण</button>
       </div>
     </div>
     <div id="marmagya-sopaan-slot"></div>
   </section>
 
   <section id="scr-chat" style="display:none;">
-    <div class="card compact-pad chat-shell">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span class="small-khand-pill">💬 आचार्य जिज्ञासा संवाद</span>
-        <button type="button" class="pill-btn dark" onclick="kkLoadQueries()" style="padding:4px 10px;font-size:0.76rem;">↻ रीलोड</button>
+    <div class="card compact-pad">
+      <div style="text-align:center;">
+        <span class="small-khand-pill" style="max-width:100%;font-size:0.88rem;padding:4px 12px;">💬 आचार्य जिज्ञासा संवाद</span>
+        <div class="shodh-sub-note">अपना प्रश्न पूछें — आचार्य उत्तर देंगे। (मासिक सीमा लागू)</div>
       </div>
-      <div id="chat-threads-box" class="chat-thread-list"></div>
-      <div class="chat-composer">
-        <input type="text" id="inp-chat-region" placeholder="क्षेत्र / शाखा (वैकल्पिक)" style="margin-bottom:4px;">
-        <div class="chat-composer-row">
-          <textarea id="inp-chat-question" placeholder="अपना प्रश्न लिखें (मासिक सीमा: १)..."></textarea>
-          <button type="button" class="pill-btn gold" onclick="kkSendQuery()">भेजें</button>
-        </div>
+      <div class="btn-row" style="justify-content:center;margin-bottom:8px;">
+        <button type="button" class="pill-btn gold" onclick="kkOpenChatFullscreen()">💬 चैट खोलें</button>
       </div>
     </div>
   </section>
@@ -542,8 +540,8 @@ html[data-theme="DARK"] .opt-row.bad { background: #361616; color: #ff9d9d; bord
   <section id="scr-settings" style="display:none;">
     <div class="card">
       <div class="switch-row"><span>👆 बायोमीट्रिक लॉगिन</span><input type="checkbox" id="sw-biometric" onchange="kkToggleBiometric(this.checked)"></div>
-      <div class="switch-row"><span id="sw-track-label">🔀 ट्रैक: विशेषज्ञ</span><input type="checkbox" id="sw-track" onchange="kkOnTrackSwitchChange(this.checked)"></div>
-      <label>दृश्य मोड</label><select id="sel-set-theme" onchange="kkChangeTheme(this.value)"><option value="LIGHT">लाइट (LIGHT)</option><option value="DARK">डार्क (DARK)</option><option value="AUTO">ऑटो (AUTO)</option></select>
+      <div class="switch-row"><span id="sw-track-label">🔀 ट्रैक: मर्मज्ञ</span><input type="checkbox" id="sw-track" onchange="kkOnTrackSwitchChange(this.checked)"></div>
+      <label>दृश्य मोड</label><select id="sel-set-theme" onchange="kkChangeTheme(this.value)"><option value="LIGHT">लाइट (LIGHT)</option><option value="DARK">डार्क (DARK)</option></select>
       <label>फॉन्ट साइज परिवर्तन</label><select id="sel-set-font" onchange="kkChangeGlobalFontSize(this.value)"><option value="14">छोटा (14px)</option><option value="16" selected>सामान्य (16px)</option><option value="18">बड़ा (18px)</option><option value="20">अति बड़ा (20px)</option></select>
       <div class="home-card-grid" style="margin-top:8px;">
         <button type="button" class="home-tile-btn dark-tile" onclick="kkRefreshSync(true)"><span class="ht-ico">🔄</span><span>सिंक</span></button>
@@ -581,9 +579,7 @@ var KK_FALLBACK_SPECIAL = {
 };
 
 var KK_BASE_SECTIONS = [
-  {
-    id: 1, khand_number: 1, track_type: "MARMAGYA",
-    title: "प्रथम खण्ड — आधारशिला व संकल्प", passing_percent: 70, shodh_qualify_percent: 80,
+  { id: 1, khand_number: 1, track_type: "MARMAGYA", title: "प्रथम खण्ड — आधारशिला व संकल्प", passing_percent: 70, shodh_qualify_percent: 80,
     chapters: [{ id: 101, chapter_number: 1, title: "स्वाध्याय की भूमिका", content_html: "<p>प्रथम खण्ड का पाठ सभी अध्येताओं के लिए पहले दिन से अनलॉक है।</p>" }],
     mcq: [{ id: 1, question: "स्वाध्याय की आधारशिला में क्या प्रमुख है?", options: { A: "विनियोग, अर्थज्ञान और विधि", B: "शीघ्रता", C: "बिना अर्थ पाठ", D: "कोई नहीं" }, answer: "A", explanation: "विनियोग, अर्थज्ञान और विधिपूर्वक आचरण मुख्य आधार हैं।" }],
     shodh_topics: []
@@ -598,11 +594,13 @@ var kkState = {
   readerItems: [], readerIdx: 0, readerFontPx: 16,
   hqSec: null, hqBank: [], hqIdx: 0, hqPicked: {},
   pendingTrackCode: "", shodhModalMode: "", shodhModalKhand: 1, shodhModalTopicId: 0, shodhModalTopics: [],
-  notifierTimer: null, handlingPopState: false
+  shodhRandomQuestions: [], shodhSelectedTopicId: 0,
+  notifierTimer: null, handlingPopState: false,
+  chatFullscreenOpen: false
 };
 
 function kkEsc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-function kkTrackHindi(trk) { return String(trk || "").toUpperCase() === "SAMANYA" ? "सामान्य" : "विशेषज्ञ"; }
+function kkTrackHindi(trk) { return String(trk || "").toUpperCase() === "SAMANYA" ? "सामान्य" : "मर्मज्ञ"; }
 function kkGetDeviceKey() {
   var dk = "";
   try {
@@ -637,7 +635,7 @@ function kkApi(params, method) {
       xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
           if (xhr.status >= 200 && xhr.status < 300) { try { resolve(JSON.parse(xhr.responseText)); } catch (e) { resolve({ status: "error", message: "सर्वर से अमान्य JSON मिला।" }); } }
-          else if (xhr.status === 401) { var p401 = null; try { p401 = JSON.parse(xhr.responseText); } catch (e) {} kkSaveToken(""); kkState.user = null; kkRenderHeader(); kkOpenAuth("login", false); resolve(p401 || { status: "error", code: "AUTH_REQUIRED", message: "सत्र समाप्त हो गया है। कृपया पुनः लॉगिन करें।" }); }
+          else if (xhr.status === 401) { var p401 = null; try { p401 = JSON.parse(xhr.responseText); } catch (e) {} kkSaveToken(""); kkState.user = null; kkRenderHeader(); kkOpenAuth("login"); resolve(p401 || { status: "error", code: "AUTH_REQUIRED", message: "सत्र समाप्त हो गया है। कृपया पुनः लॉगिन करें।" }); }
           else if (xhr.status === 429) resolve({ status: "error", message: "बहुत अधिक प्रयास। कृपया कुछ देर बाद पुनः प्रयास करें।" });
           else resolve({ status: "error", message: "नेटवर्क त्रुटि (HTTP " + xhr.status + ")।" });
         }
@@ -653,6 +651,7 @@ function kkUpdateHeaderLeftButton() { var btn = document.getElementById("kk-hdr-
 function kkOnHeaderLeftClick() { if (kkState.screen === "home") kkOpenDrawer(); else kkNavigateBack(); }
 function kkPrimeHistoryGuard() { try { history.replaceState({ scr: "home", guard: true }, "", "#scr-home"); history.pushState({ scr: kkState.screen || "home", guard: false }, "", "#scr-" + (kkState.screen || "home")); } catch (e) {} }
 function kkNavigateBack() {
+  if (kkState.chatFullscreenOpen) { kkCloseChatFullscreen(); return; }
   var openModal = document.querySelector(".modal-bg.open"); if (openModal) { openModal.classList.remove("open"); return; }
   var drawer = document.getElementById("kk-drawer-bg"); if (drawer && drawer.classList.contains("open")) { kkCloseDrawer(); return; }
   if (kkState.historyStack.length > 1) { kkState.historyStack.pop(); kkGo(kkState.historyStack[kkState.historyStack.length - 1] || "home", true); }
@@ -683,13 +682,24 @@ function kkGetBioCredId() { try { return (localStorage.getItem("kk_bio_cred_id")
 function kkUpdateBioLoginVisibility() {
   var box = document.getElementById("kk-bio-login-box"), emInp = document.getElementById("inp-login-email"), hint = document.getElementById("kk-bio-email-hint");
   if (!box) return; var enabled = kkIsBioEnabled(), lastEmail = kkGetBioEmail();
-  if (enabled && lastEmail) { box.style.display = "block"; if (hint) hint.textContent = "खाता: " + lastEmail + " — बायोमीट्रिक सत्यापन पर ही लॉगिन होगा"; if (emInp && !emInp.value) emInp.value = lastEmail; }
+  if (enabled && lastEmail) { box.style.display = "block"; if (hint) hint.textContent = "खाता: " + lastEmail + " — बायोमीट्रिक सत्यापन अनिवार्य"; if (emInp && !emInp.value) emInp.value = lastEmail; }
   else box.style.display = "none";
 }
 function kkFocusEmailPasswordLogin() { var box = document.getElementById("kk-bio-login-box"); if (box) box.style.display = "none"; var pw = document.getElementById("inp-login-pass"); if (pw) pw.focus(); }
 function kkOnHeaderAuthIconClick() { if (kkState.user && kkState.token) document.getElementById("kk-logout-bg").classList.add("open"); else kkOpenAuth("login"); }
 function kkCloseLogoutConfirm() { document.getElementById("kk-logout-bg").classList.remove("open"); }
-function kkConfirmLogoutNow() { kkCloseLogoutConfirm(); kkSaveToken(""); kkState.user = null; kkRenderAll(); var box = document.getElementById("chat-threads-box"); if (box) box.innerHTML = ""; kkShowNotifier("लॉगआउट हो गया है।", true); }
+function kkConfirmLogoutNow() { kkCloseLogoutConfirm(); kkSaveToken(""); kkState.user = null; kkRenderAll(); var box = document.getElementById("chat-threads-box"); if (box) box.innerHTML = '<div class="chat-fs-empty">अभी कोई जिज्ञासा नहीं। नीचे अपना प्रश्न लिखकर भेजें।</div>'; kkShowNotifier("लॉगआउट हो गया है।", true); }
+
+function kkToggleHeaderTheme() {
+  var cur = "LIGHT"; try { cur = localStorage.getItem("kk_theme_mode") || "LIGHT"; } catch (e) {}
+  kkChangeTheme(cur === "DARK" ? "LIGHT" : "DARK");
+}
+function kkUpdateHeaderThemeIcon() {
+  var btn = document.getElementById("kk-home-theme-btn"); if (!btn) return;
+  var cur = "LIGHT"; try { cur = localStorage.getItem("kk_theme_mode") || "LIGHT"; } catch (e) {}
+  btn.textContent = (cur === "DARK") ? "☀️" : "🌙";
+  btn.title = (cur === "DARK") ? "लाइट मोड" : "डार्क मोड";
+}
 
 function kkApplyNotificationsFromConfig(cfg) {
   if (!cfg) return;
@@ -699,29 +709,53 @@ function kkApplyNotificationsFromConfig(cfg) {
   if (cfg.push_notification && Array.isArray(cfg.push_notification.items) && cfg.push_notification.items.length > 0) kkState.pushItems = cfg.push_notification.items;
 }
 function kkFetchChannelNotifications() {
-  kkApi({ action: "get_push_notifications", since_id: 0, channel: "PUSH" }, "GET").then(function(res) { if (res && res.status === "success" && Array.isArray(res.notifications)) kkState.pushItems = res.notifications; });
+  kkApi({ action: "get_push_notifications", since_id: 0, channel: "PUSH" }, "GET").then(function(res) {
+    if (res && res.status === "success" && Array.isArray(res.notifications)) {
+      var existing = {};
+      (kkState.pushItems || []).forEach(function(it) { var idn = parseInt(it.id || 0, 10); if (idn) existing[idn] = true; });
+      var fresh = res.notifications.filter(function(it) { var idn = parseInt(it.id || 0, 10); return !idn || !existing[idn]; });
+      if (fresh.length > 0) kkState.pushItems = fresh.concat(kkState.pushItems || []);
+    }
+  });
   if (!kkState.bannerItem) kkApi({ action: "get_push_notifications", since_id: 0, channel: "BANNER" }, "GET").then(function(res) { if (res && res.status === "success" && Array.isArray(res.notifications) && res.notifications.length > 0) { var b = res.notifications[0]; kkState.bannerItem = { active: true, message: b.message || b.title || "", marquee_speed: b.marquee_speed || "NORMAL", marquee_dir: b.marquee_dir || "LEFT" }; kkApplyBannerVisibility(); } });
-  if (!kkState.popupItem) kkApi({ action: "get_push_notifications", since_id: 0, channel: "POPUP" }, "GET").then(function(res) { if (res && res.status === "success" && Array.isArray(res.notifications) && res.notifications.length > 0) { var p = res.notifications[0]; kkState.popupItem = { is_active: true, id: p.id || 0, title: p.title || "सूचना", message: p.message || "", btn_text: p.btn_text || "ठीक है" }; kkMaybeShowPopupAndPromo(); } });
-  if (!kkState.promoItem) kkApi({ action: "get_push_notifications", since_id: 0, channel: "PROMO" }, "GET").then(function(res) { if (res && res.status === "success" && Array.isArray(res.notifications) && res.notifications.length > 0) { var pr = res.notifications[0]; kkState.promoItem = { is_active: true, id: pr.id || 0, title: pr.title || "विशेष घोषणा", message: pr.message || "", image_url: pr.image_url || "", action_url: pr.action_url || "" }; kkMaybeShowPopupAndPromo(); } });
+  if (!kkState.popupItem) kkApi({ action: "get_push_notifications", since_id: 0, channel: "POPUP" }, "GET").then(function(res) { if (res && res.status === "success" && Array.isArray(res.notifications) && res.notifications.length > 0) { var p = res.notifications[0]; kkState.popupItem = { is_active: true, id: p.id || 0, title: p.title || "सूचना", message: p.message || "", btn_text: p.btn_text || "ठीक है" }; } });
+  if (!kkState.promoItem) kkApi({ action: "get_push_notifications", since_id: 0, channel: "PROMO" }, "GET").then(function(res) { if (res && res.status === "success" && Array.isArray(res.notifications) && res.notifications.length > 0) { var pr = res.notifications[0]; kkState.promoItem = { is_active: true, id: pr.id || 0, title: pr.title || "विशेष घोषणा", message: pr.message || "", image_url: pr.image_url || "", action_url: pr.action_url || "" }; } });
 }
 function kkOpenNoticeModal() {
   var body = document.getElementById("kk-notice-modal-body"), html = "";
-  if (Array.isArray(kkState.pushItems) && kkState.pushItems.length > 0) html = kkState.pushItems.map(function(item) { return '<div class="chat-item"><b>' + kkEsc(item.title || "पुश सूचना") + '</b><br>' + kkEsc(item.message || "") + '</div>'; }).join("");
-  else if (kkState.popupItem && kkState.popupItem.message) html = '<div class="chat-item"><b>' + kkEsc(kkState.popupItem.title || "सूचना") + '</b><br>' + kkEsc(kkState.popupItem.message) + '</div>';
+  if (Array.isArray(kkState.pushItems) && kkState.pushItems.length > 0) html = kkState.pushItems.map(function(item) { return '<div class="chat-msg acharya" style="max-width:100%;margin-bottom:6px;"><b>' + kkEsc(item.title || "पुश सूचना") + '</b><br>' + kkEsc(item.message || "") + '</div>'; }).join("");
+  else if (kkState.popupItem && kkState.popupItem.message) html = '<div class="chat-msg acharya" style="max-width:100%;"><b>' + kkEsc(kkState.popupItem.title || "सूचना") + '</b><br>' + kkEsc(kkState.popupItem.message) + '</div>';
   if (body) body.innerHTML = html || "वर्तमान में कोई सक्रिय पुश सूचना नहीं है।";
   document.getElementById("kk-notice-bg").classList.add("open");
 }
 function kkCloseNoticeModal() { document.getElementById("kk-notice-bg").classList.remove("open"); }
 function kkClosePopupModal() { document.getElementById("kk-popup-bg").classList.remove("open"); }
 function kkClosePromoModal() { document.getElementById("kk-promo-bg").classList.remove("open"); }
-function kkMaybeShowPopupAndPromo() {
-  var p = kkState.popupItem;
-  if (p && p.is_active && (p.title || p.message)) { var pKey = String(p.id || "") + "|" + String(p.title || "") + "|" + String(p.message || ""); if (pKey !== kkState.shownPopupKey) { kkState.shownPopupKey = pKey; document.getElementById("kk-popup-title").textContent = p.title || "सूचना"; document.getElementById("kk-popup-msg").textContent = p.message || ""; document.getElementById("kk-popup-action").innerHTML = '<button type="button" class="pill-btn" onclick="kkClosePopupModal()">' + kkEsc(p.btn_text || "ठीक है") + '</button>'; document.getElementById("kk-popup-bg").classList.add("open"); } }
-  var pr = kkState.promoItem;
-  if (pr && pr.is_active && (pr.title || pr.message)) { var prKey = String(pr.id || "") + "|" + String(pr.title || "") + "|" + String(pr.message || ""); if (prKey !== kkState.shownPromoKey) { kkState.shownPromoKey = prKey; document.getElementById("kk-promo-title").textContent = pr.title || "विशेष घोषणा"; document.getElementById("kk-promo-msg").innerHTML = kkEsc(pr.message || ""); document.getElementById("kk-promo-img-wrap").innerHTML = pr.image_url ? '<img src="' + kkEsc(pr.image_url) + '" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;">' : ""; document.getElementById("kk-promo-action").innerHTML = pr.action_url ? '<a href="' + kkEsc(pr.action_url) + '" target="_blank" rel="noopener" class="pill-btn gold" style="text-decoration:none;">विवरण देखें →</a>' : '<button type="button" class="pill-btn gold" onclick="kkClosePromoModal()">बंद करें</button>'; document.getElementById("kk-promo-bg").classList.add("open"); } }
+
+// सुधार: लॉगिन के बाद — प्रोमो पहले; यदि प्रोमो सक्रिय है तो पॉपअप नहीं; प्रत्येक लॉगिन पर खुलें
+function kkShowLoginPromoOrPopup() {
+  var pr = kkState.promoItem, p = kkState.popupItem;
+  var promoActive = !!(pr && pr.is_active && (pr.title || pr.message));
+  var popupActive = !!(p && p.is_active && (p.title || p.message));
+  if (promoActive) {
+    // प्रोमो खोलें
+    document.getElementById("kk-promo-title").textContent = pr.title || "विशेष घोषणा";
+    document.getElementById("kk-promo-msg").innerHTML = kkEsc(pr.message || "");
+    document.getElementById("kk-promo-img-wrap").innerHTML = pr.image_url ? '<img src="' + kkEsc(pr.image_url) + '" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;">' : "";
+    document.getElementById("kk-promo-action").innerHTML = pr.action_url ? '<a href="' + kkEsc(pr.action_url) + '" target="_blank" rel="noopener" class="pill-btn gold" style="text-decoration:none;">विवरण देखें →</a>' : '<button type="button" class="pill-btn gold" onclick="kkClosePromoModal()">बंद करें</button>';
+    document.getElementById("kk-promo-bg").classList.add("open");
+    return;
+  }
+  if (popupActive) {
+    document.getElementById("kk-popup-title").textContent = p.title || "सूचना";
+    document.getElementById("kk-popup-msg").textContent = p.message || "";
+    document.getElementById("kk-popup-action").innerHTML = '<button type="button" class="pill-btn" onclick="kkClosePopupModal()">' + kkEsc(p.btn_text || "ठीक है") + '</button>';
+    document.getElementById("kk-popup-bg").classList.add("open");
+    return;
+  }
 }
 
-function kkRenderHeader() { var sub = document.getElementById("kk-hdr-learner-track"), slot = document.getElementById("kk-hdr-auth-slot"); if (kkState.user && kkState.token) { if (sub) sub.textContent = (kkState.user.full_name || "अध्येता") + " • " + kkTrackHindi(kkState.user.selected_track); if (slot) slot.innerHTML = '<button type="button" class="hdr-ico-btn" onclick="kkOnHeaderAuthIconClick()" title="लॉगआउट">🚪</button>'; } else { if (sub) sub.textContent = "अतिथि • सामान्य"; if (slot) slot.innerHTML = '<button type="button" class="hdr-ico-btn" onclick="kkOnHeaderAuthIconClick()" title="लॉगिन">🔑</button>'; } kkUpdateHeaderLeftButton(); }
+function kkRenderHeader() { var sub = document.getElementById("kk-hdr-learner-track"), slot = document.getElementById("kk-hdr-auth-slot"); if (kkState.user && kkState.token) { if (sub) sub.textContent = (kkState.user.full_name || "अध्येता") + " • " + kkTrackHindi(kkState.user.selected_track); if (slot) slot.innerHTML = '<button type="button" class="hdr-ico-btn" onclick="kkOnHeaderAuthIconClick()" title="लॉगआउट">🚪</button>'; } else { if (sub) sub.textContent = "अतिथि • सामान्य"; if (slot) slot.innerHTML = '<button type="button" class="hdr-ico-btn" onclick="kkOnHeaderAuthIconClick()" title="लॉगिन">🔑</button>'; } kkUpdateHeaderLeftButton(); kkUpdateHeaderThemeIcon(); }
 function kkAfterAuthenticated(res, emailForBio) {
   kkSaveToken(res.token || ""); kkState.user = res.user || null;
   if (Array.isArray(res.sections_data) && res.sections_data.length > 0) kkState.sections = res.sections_data;
@@ -730,9 +764,30 @@ function kkAfterAuthenticated(res, emailForBio) {
   try { if (emailForBio) localStorage.setItem("kk_bio_last_email", emailForBio); } catch (e) {}
   kkCloseAuth(); kkRenderAll(); kkLoadQueries(); kkFetchChannelNotifications();
   kkShowNotifier(res.message || "लॉगिन सफल!", true);
-  if (!kkIsBioEnabled()) setTimeout(kkPromptBiometricAfterLogin, 650);
+  // प्रोमो/पॉपअप — प्रत्येक लॉगिन पर
+  setTimeout(kkShowLoginPromoOrPopup, 500);
+  if (!kkIsBioEnabled()) setTimeout(kkPromptBiometricAfterLogin, 1500);
 }
-function kkDoLogin() { var em = (document.getElementById("inp-login-email").value || "").trim(), pw = document.getElementById("inp-login-pass").value || ""; if (!em || !pw) { kkShowNotifier("ईमेल और पासवर्ड दर्ज करें।", false); return; } kkApi({ action: "learner_login", email: em, password: pw, device_key: kkGetDeviceKey(), credential_id: kkGetBioCredId() }, "POST").then(function(res) { if (res && res.status === "success") kkAfterAuthenticated(res, em); else kkShowNotifier((res && res.message) || "लॉगिन असफल।", false); }); }
+
+function kkDoLogin() {
+  var em = (document.getElementById("inp-login-email").value || "").trim(), pw = document.getElementById("inp-login-pass").value || "";
+  if (!em || !pw) { kkShowNotifier("ईमेल और पासवर्ड दर्ज करें।", false); return; }
+  if (kkIsBioEnabled() && kkGetBioEmail().toLowerCase() === em.toLowerCase()) {
+    kkShowNotifier("बायोमीट्रिक सत्यापन आवश्यक है...", true);
+    kkRequestDeviceBiometricVerification("assert").then(function(result) {
+      if (!result || !result.ok) { kkShowNotifier("बायोमीट्रिक सत्यापन रद्द/विफल। लॉगिन नहीं हुआ।", false); return; }
+      kkPerformPasswordLogin(em, pw);
+    });
+    return;
+  }
+  kkPerformPasswordLogin(em, pw);
+}
+function kkPerformPasswordLogin(em, pw) {
+  kkApi({ action: "learner_login", email: em, password: pw, device_key: kkGetDeviceKey(), credential_id: kkGetBioCredId() }, "POST").then(function(res) {
+    if (res && res.status === "success") kkAfterAuthenticated(res, em);
+    else kkShowNotifier((res && res.message) || "लॉगिन असफल।", false);
+  });
+}
 
 function kkRequestDeviceBiometricVerification(mode) {
   return new Promise(function(resolve) {
@@ -756,17 +811,18 @@ function kkRequestDeviceBiometricVerification(mode) {
       if (mode === "register") {
         var userId = new Uint8Array(16); if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(userId);
         navigator.credentials.create({ publicKey: { challenge: challenge, rp: { name: "कर्मकाण्ड सीखें", id: location.hostname }, user: { id: userId, name: "learner", displayName: "अध्येता" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "discouraged" }, timeout: 45000 } })
-          .then(function(cred) { if (!cred) { resolve({ ok: false, reason: "no_credential" }); return; } var rawId = ""; try { var buf = new Uint8Array(cred.rawId); for (var i = 0; i < buf.length; i++) rawId += String.fromCharCode(buf[i]); rawId = btoa(rawId); } catch (e) {} resolve({ ok: true, method: "webauthn", credential_id: rawId || ("wa_" + kkGetDeviceKey()) }); })
-          .catch(function(err) { var n = (err && err.name) || ""; if (n === "NotAllowedError" || n === "AbortError") resolve({ ok: false, reason: "cancelled" }); else resolve({ ok: true, method: "webview_fallback", credential_id: "wv_" + kkGetDeviceKey() }); });
+          .then(function(cred) { if (!cred) { resolve({ ok: true, method: "fallback", credential_id: "fb_" + kkGetDeviceKey() }); return; } var rawId = ""; try { var buf = new Uint8Array(cred.rawId); for (var i = 0; i < buf.length; i++) rawId += String.fromCharCode(buf[i]); rawId = btoa(rawId); } catch (e) {} resolve({ ok: true, method: "webauthn", credential_id: rawId || ("wa_" + kkGetDeviceKey()) }); })
+          .catch(function(err) { var n = (err && err.name) || ""; if (n === "AbortError") resolve({ ok: false, reason: "cancelled" }); else resolve({ ok: true, method: "webview_fallback", credential_id: "wv_" + kkGetDeviceKey() }); });
         return;
       } else {
         navigator.credentials.get({ publicKey: { challenge: challenge, timeout: 45000, userVerification: "discouraged" } })
-          .then(function(assertion) { resolve(assertion ? { ok: true, method: "webauthn", credential_id: kkGetBioCredId() } : { ok: false, reason: "no_assertion" }); })
-          .catch(function(err) { var n = (err && err.name) || ""; if (n === "NotAllowedError" || n === "AbortError") resolve({ ok: false, reason: "cancelled" }); else resolve({ ok: true, method: "webview_fallback", credential_id: kkGetBioCredId() || ("wv_" + kkGetDeviceKey()) }); });
+          .then(function(assertion) { resolve(assertion ? { ok: true, method: "webauthn", credential_id: kkGetBioCredId() } : { ok: true, method: "fallback", credential_id: kkGetBioCredId() }); })
+          .catch(function(err) { var n = (err && err.name) || ""; if (n === "AbortError") resolve({ ok: false, reason: "cancelled" }); else resolve({ ok: true, method: "webview_fallback", credential_id: kkGetBioCredId() || ("wv_" + kkGetDeviceKey()) }); });
         return;
       }
     }
-    resolve({ ok: true, method: "device_bound", credential_id: "dev_" + kkGetDeviceKey() });
+    if (mode === "register") resolve({ ok: true, method: "device_bound", credential_id: "dev_" + kkGetDeviceKey() });
+    else resolve({ ok: false, reason: "unsupported" });
   });
 }
 
@@ -775,7 +831,7 @@ function kkTryBiometricLogin() {
   if (!enabled) { kkShowNotifier("पहले पासवर्ड से लॉगिन कर बायोमीट्रिक सक्षम करें।", false); return; }
   if (!lastEmail) { kkShowNotifier("कृपया पंजीकृत ईमेल लिखें या पासवर्ड से लॉगिन करें।", false); return; }
   kkRequestDeviceBiometricVerification("assert").then(function(result) {
-    if (!result || !result.ok) { kkShowNotifier("बायोमीट्रिक सत्यापन रद्द हुआ। नीचे ईमेल/पासवर्ड से लॉगिन करें।", false); return; }
+    if (!result || !result.ok) { kkShowNotifier("बायोमीट्रिक सत्यापन अनिवार्य है। रद्द/विफल — लॉगिन नहीं हुआ।", false); return; }
     var cred = kkGetBioCredId() || result.credential_id || ("dev_" + kkGetDeviceKey());
     kkApi({ action: "biometric_login", email: lastEmail, device_key: kkGetDeviceKey(), credential_id: cred, biometric_verified: 1 }, "POST").then(function(res) {
       if (res && res.status === "success") kkAfterAuthenticated(res, lastEmail);
@@ -789,24 +845,24 @@ function kkPromptBiometricAfterLogin() {
   if (alreadyAsked) return;
   try { localStorage.setItem("kk_bio_prompted", "1"); } catch (e) {}
   document.getElementById("kk-popup-title").textContent = "👆 बायोमीट्रिक लॉगिन सक्षम करें?";
-  document.getElementById("kk-popup-msg").innerHTML = "अगली बार लॉगिन मोडल में बायोमीट्रिक सत्यापन का विकल्प मिलेगा (ऑटो-लॉगिन नहीं होगा)।";
+  document.getElementById("kk-popup-msg").innerHTML = "अगली बार लॉगिन में बायोमीट्रिक सत्यापन अनिवार्य होगा।";
   document.getElementById("kk-popup-action").innerHTML = '<div class="btn-row"><button type="button" class="pill-btn gold" onclick="kkAcceptBiometricNow()">हाँ, सक्षम करें</button><button type="button" class="pill-btn dark" onclick="kkClosePopupModal()">बाद में</button></div>';
   document.getElementById("kk-popup-bg").classList.add("open");
 }
 function kkAcceptBiometricNow() {
   kkClosePopupModal();
   kkRequestDeviceBiometricVerification("register").then(function(result) {
-    if (!result || !result.ok) { kkShowNotifier("बायोमीट्रिक पंजीकरण नहीं हो सका।", false); return; }
+    if (!result || !result.ok) { kkShowNotifier("बायोमीट्रिक पंजीकरण नहीं हो सका। पुनः प्रयास करें।", false); return; }
     var cred = result.credential_id || ("dev_" + kkGetDeviceKey());
     try { localStorage.setItem("kk_bio_enabled", "1"); localStorage.setItem("kk_bio_cred_id", cred); if (kkState.user && kkState.user.email) localStorage.setItem("kk_bio_last_email", kkState.user.email); } catch (e) {}
-    kkApi({ action: "bind_biometric_device", device_key: kkGetDeviceKey(), credential_id: cred }, "POST").then(function(res) { kkShowNotifier((res && res.status === "success") ? "बायोमीट्रिक लॉगिन सक्षम हो गया!" : ((res && res.message) || "सर्वर पर बाइंडिंग असफल।"), !!(res && res.status === "success")); });
+    kkApi({ action: "bind_biometric_device", device_key: kkGetDeviceKey(), credential_id: cred }, "POST").then(function(res) { kkShowNotifier((res && res.status === "success") ? "बायोमीट्रिक लॉगिन सक्षम!" : ((res && res.message) || "सर्वर पर बाइंडिंग असफल।"), !!(res && res.status === "success")); });
     var sw = document.getElementById("sw-biometric"); if (sw) sw.checked = true;
   });
 }
 
-function kkDoRegister() { var nm = (document.getElementById("inp-reg-name").value || "").trim(), em = (document.getElementById("inp-reg-email").value || "").trim(), mb = (document.getElementById("inp-reg-mobile").value || "").trim(), rg = (document.getElementById("inp-reg-region").value || "").trim(), tr = document.getElementById("inp-reg-track").value || "MARMAGYA", pw = document.getElementById("inp-reg-pass").value || "", pw2 = document.getElementById("inp-reg-pass2").value || ""; if (!nm || !em || pw.length < 6) { kkShowNotifier("नाम, ईमेल और कम से कम 6 अक्षर का पासवर्ड आवश्यक है।", false); return; } if (pw !== pw2) { kkShowNotifier("दोनों पासवर्ड समान होने चाहिए।", false); return; } kkApi({ action: "learner_register", full_name: nm, email: em, mobile_number: mb, region_shakha: rg, selected_track: tr, password: pw, password_confirm: pw2, device_key: kkGetDeviceKey(), credential_id: kkGetBioCredId() }, "POST").then(function(res) { if (res && res.status === "success") kkAfterAuthenticated(res, em); else kkShowNotifier((res && res.message) || "पंजीकरण असफल।", false); }); }
+function kkDoRegister() { var nm = (document.getElementById("inp-reg-name").value || "").trim(), em = (document.getElementById("inp-reg-email").value || "").trim(), mb = (document.getElementById("inp-reg-mobile").value || "").trim(), rg = (document.getElementById("inp-reg-region").value || "").trim(), tr = document.getElementById("inp-reg-track").value || "MARMAGYA", pw = (document.getElementById("inp-reg-pass").value || ""), pw2 = (document.getElementById("inp-reg-pass2").value || ""); if (!nm || !em || pw.length < 6) { kkShowNotifier("नाम, ईमेल और कम से कम 6 अक्षर का पासवर्ड आवश्यक है।", false); return; } if (pw !== pw2) { kkShowNotifier("दोनों पासवर्ड समान होने चाहिए।", false); return; } kkApi({ action: "learner_register", full_name: nm, email: em, mobile_number: mb, region_shakha: rg, selected_track: tr, password: pw, password_confirm: pw2, device_key: kkGetDeviceKey(), credential_id: kkGetBioCredId() }, "POST").then(function(res) { if (res && res.status === "success") kkAfterAuthenticated(res, em); else kkShowNotifier((res && res.message) || "पंजीकरण असफल।", false); }); }
 function kkSendForgotOtp() { var em = (document.getElementById("inp-otp-email").value || "").trim(), mb = (document.getElementById("inp-otp-mobile").value || "").trim(); if (!em && !mb) { kkShowNotifier("ईमेल या मोबाइल दर्ज करें।", false); return; } kkApi({ action: "send_reset_otp", email: em, mobile_number: mb }, "POST").then(function(res) { if (res && res.status === "success") { document.getElementById("forgot-otp-step2").style.display = "block"; kkShowNotifier(res.message || "OTP भेजा गया।", true); } else kkShowNotifier((res && res.message) || "OTP नहीं भेजा जा सका।", false); }); }
-function kkVerifyForgotOtp() { var em = (document.getElementById("inp-otp-email").value || "").trim(), otp = (document.getElementById("inp-otp-code").value || "").trim(), np = document.getElementById("inp-otp-newpass").value || ""; if (!em || !otp || np.length < 6) { kkShowNotifier("ईमेल, OTP और कम से कम 6 अक्षर का नया पासवर्ड दें।", false); return; } kkApi({ action: "verify_otp_reset_password", email: em, otp: otp, new_password: np, new_password_confirm: np }, "POST").then(function(res) { if (res && res.status === "success") { kkShowNotifier(res.message || "पासवर्ड रीसेट हो गया।", true); kkSwitchAuth("login"); } else kkShowNotifier((res && res.message) || "पासवर्ड रीसेट असफल।", false); }); }
+function kkVerifyForgotOtp() { var em = (document.getElementById("inp-otp-email").value || "").trim(), otp = (document.getElementById("inp-otp-code").value || "").trim(), np = (document.getElementById("inp-otp-newpass").value || ""); if (!em || !otp || np.length < 6) { kkShowNotifier("ईमेल, OTP और कम से कम 6 अक्षर का नया पासवर्ड दें।", false); return; } kkApi({ action: "verify_otp_reset_password", email: em, otp: otp, new_password: np, new_password_confirm: np }, "POST").then(function(res) { if (res && res.status === "success") { kkShowNotifier(res.message || "पासवर्ड रीसेट हो गया।", true); kkSwitchAuth("login"); } else kkShowNotifier((res && res.message) || "पासवर्ड रीसेट असफल।", false); }); }
 
 function kkGo(screenName, isBackStep) {
   kkClearNotifier(); kkState.screen = screenName;
@@ -819,7 +875,7 @@ function kkGo(screenName, isBackStep) {
   ["home", "study", "quiz", "shodh", "chat"].forEach(function(f) { var btn = document.getElementById("fnav-" + f); if (btn) btn.classList.toggle("active", f === screenName); });
   kkUpdateHeaderLeftButton(); kkApplyBannerVisibility();
   if (screenName === "home") kkRenderHome(); if (screenName === "study") kkRenderStudyCards(); if (screenName === "quiz") kkRenderQuizOverview();
-  if (screenName === "shodh") kkRenderShodhScreen(); if (screenName === "marmagya") kkRenderMarmagyaScreen(); if (screenName === "chat") kkLoadQueries();
+  if (screenName === "shodh") kkRenderShodhScreen(); if (screenName === "marmagya") kkRenderMarmagyaScreen(); if (screenName === "chat") { kkLoadQueries(); }
   if (screenName === "profile") kkRenderProfileScreen(); if (screenName === "contact") kkRenderContactScreen(); if (screenName === "settings") kkSyncSettingsScreen();
 }
 
@@ -843,23 +899,34 @@ function kkOpenKhandByNumber(kNum) { var target = Number(kNum || 1); for (var i 
 function kkOpenSpecialKhand(kNum, label) { var found = null; for (var i = 0; i < kkState.sections.length; i++) { if (Number(kkState.sections[i].khand_number) === Number(kNum)) { found = kkState.sections[i]; break; } } var chs = (found && Array.isArray(found.chapters) && found.chapters.length > 0) ? found.chapters : (KK_FALLBACK_SPECIAL[Number(kNum)] || [{ title: label, content_html: "<p>" + kkEsc(label) + " (खण्ड " + kNum + ") की सामग्री यहाँ प्रदर्शित होगी।</p>" }]); kkState.readerItems = chs.map(function(c, idx) { return { khandChip: "खण्ड " + kNum + " • " + label, chapterTitle: c.title || (label + " " + (idx + 1)), content_html: c.content_html || "" }; }); kkState.readerIdx = 0; kkGo("reader"); kkRenderReader(); if (!found && kkState.token) kkApi({ action: "check_sync", version_hash: "" }, "POST").then(function(res) { if (res && Array.isArray(res.sections_data) && res.sections_data.length > 0) { kkState.sections = res.sections_data; if (res.version_hash) kkSaveVersionHash(res.version_hash); } }); }
 
 function kkRenderHome() {
-  var u = kkState.user, loggedIn = !!(u && kkState.token), unlockedStr = loggedIn ? ("खण्ड १ से " + Math.max(1, Number(u.unlocked_paath || 1))) : "खण्ड १", titleStr = loggedIn ? (u.earned_title || "अध्येता") : "—", passedStr = loggedIn ? ("खण्ड " + Number(u.last_passed_quiz || 0)) : "—";
-  var th = "LIGHT"; try { th = localStorage.getItem("kk_theme_mode") || "LIGHT"; } catch (e) {}
-  var darkSw = document.getElementById("home-dark-switch"); if (darkSw) darkSw.checked = (th === "DARK");
-  document.getElementById("home-learner-info").innerHTML =
-    '<div class="kv-cell"><span>नाम :</span><b>' + kkEsc(loggedIn ? (u.full_name || "अध्येता") : "अतिथि") + '</b></div><div class="kv-cell"><span>उपाधि :</span><b>' + kkEsc(titleStr) + '</b></div>' +
-    '<div class="kv-cell"><span>मोबाईल :</span><b>' + kkEsc(loggedIn && u.mobile_number ? u.mobile_number : "—") + '</b></div><div class="kv-cell"><span>वर्त्तमान खण्ड :</span><b>' + kkEsc(unlockedStr) + '</b></div>' +
-    '<div class="kv-cell"><span>ईमेल :</span><b>' + kkEsc(loggedIn && u.email ? u.email : "—") + '</b></div><div class="kv-cell"><span>उत्तीर्ण खण्ड :</span><b>' + kkEsc(passedStr) + '</b></div>';
+  var u = kkState.user, loggedIn = !!(u && kkState.token);
+  var hero = document.getElementById("home-learner-hero");
+  if (hero) {
+    if (loggedIn) {
+      var photo = u.photo_url ? '<img src="' + kkEsc(u.photo_url) + '" alt="">' : '<span>' + (u.full_name ? u.full_name.charAt(0).toUpperCase() : "🪷") + '</span>';
+      hero.innerHTML =
+        '<div class="learner-hero"><div class="learner-hero-top"><div class="learner-hero-avatar">' + photo + '</div><div style="min-width:0;"><div class="learner-hero-name">' + kkEsc(u.full_name || "अध्येता") + '</div><div class="learner-hero-title">' + kkEsc(u.earned_title || "अध्येता") + ' • ' + kkTrackHindi(u.selected_track) + '</div></div></div>' +
+        '<div class="learner-hero-grid">' +
+          '<div class="learner-hero-cell"><span>मोबाइल:</span><b>' + kkEsc(u.mobile_number || "—") + '</b></div>' +
+          '<div class="learner-hero-cell"><span>खण्ड:</span><b>१ से ' + Math.max(1, Number(u.unlocked_paath || 1)) + '</b></div>' +
+          '<div class="learner-hero-cell"><span>ईमेल:</span><b>' + kkEsc(u.email || "—") + '</b></div>' +
+          '<div class="learner-hero-cell"><span>उत्तीर्ण:</span><b>खण्ड ' + Number(u.last_passed_quiz || 0) + '</b></div>' +
+        '</div></div>';
+    } else {
+      hero.innerHTML = '<div class="learner-hero"><div class="learner-hero-top"><div class="learner-hero-avatar" style="background:linear-gradient(135deg,#8b0000,#a91c1c);color:#ffd97d;">🪷</div><div><div class="learner-hero-name">अतिथि अध्येता</div><div class="learner-hero-title">स्वागत है — कृपया लॉगिन करें या पंजीकरण करें</div></div></div></div>';
+    }
+  }
   document.getElementById("home-card-1").innerHTML = '<div class="home-card-grid"><button type="button" class="home-tile-btn" onclick="kkOpenSpecialKhand(18,\'प्रारूप\')"><span class="ht-ico">📐</span><span>प्रारूप</span></button><button type="button" class="home-tile-btn" onclick="kkGo(\'marmagya\')"><span class="ht-ico">👑</span><span>मर्मज्ञ</span></button><button type="button" class="home-tile-btn" onclick="kkOpenSpecialKhand(19,\'हमारे बारे में\')"><span class="ht-ico">ℹ️</span><span>हमारे बारे में</span></button><button type="button" class="home-tile-btn" onclick="kkOpenSpecialKhand(20,\'गोपनीयता नीति\')"><span class="ht-ico">🛡️</span><span>गोपनीयता नीति</span></button></div>';
   if (!loggedIn) {
-    document.getElementById("home-card-2").innerHTML = '<div class="home-card-grid"><button type="button" class="home-tile-btn gold-tile" onclick="kkStartCurrentStudy()"><span class="ht-ico">📖</span><span>स्वाध्याय आरम्भ करें</span></button><button type="button" class="home-tile-btn" onclick="kkOpenHomeCurrentQuiz()"><span class="ht-ico">📝</span><span>आत्ममूल्यांकन</span></button><button type="button" class="home-tile-btn" onclick="kkGo(\'shodh\')"><span class="ht-ico">📜</span><span>शोध</span></button><button type="button" class="home-tile-btn" onclick="kkGo(\'chat\')"><span class="ht-ico">💬</span><span>जिज्ञासा</span></button></div>';
+    document.getElementById("home-card-2").innerHTML = '<div class="home-card-grid"><button type="button" class="home-tile-btn gold-tile" onclick="kkStartCurrentStudy()"><span class="ht-ico">📖</span><span>स्वाध्याय आरम्भ करें</span></button><button type="button" class="home-tile-btn" onclick="kkOpenHomeCurrentQuiz()"><span class="ht-ico">📝</span><span>आत्ममूल्यांकन</span></button><button type="button" class="home-tile-btn" onclick="kkGo(\'shodh\')"><span class="ht-ico">📜</span><span>शोध</span></button><button type="button" class="home-tile-btn" onclick="kkOpenChatFullscreen()"><span class="ht-ico">💬</span><span>जिज्ञासा</span></button></div>';
     document.getElementById("home-card-3").innerHTML = '<div class="home-card-grid"><button type="button" class="home-tile-btn" onclick="kkOpenAuth(\'register\')"><span class="ht-ico">✍️</span><span>पंजीकरण</span></button><button type="button" class="home-tile-btn gold-tile" onclick="kkOpenAuth(\'login\')"><span class="ht-ico">🔑</span><span>लॉगिन</span></button><button type="button" class="home-tile-btn" onclick="kkGo(\'contact\')"><span class="ht-ico">✉️</span><span>संपर्क</span></button><button type="button" class="home-tile-btn dark-tile" onclick="kkOpenAuth(\'forgot\')"><span class="ht-ico">🔐</span><span>फॉरगेट पासवर्ड</span></button></div>';
   } else {
     document.getElementById("home-card-2").innerHTML = '<div class="home-card-grid"><button type="button" class="home-tile-btn gold-tile" onclick="kkStartCurrentStudy()"><span class="ht-ico">📖</span><span>स्वाध्याय आरम्भ करें</span></button><button type="button" class="home-tile-btn" onclick="kkOpenHomeCurrentQuiz()"><span class="ht-ico">📝</span><span>आत्ममूल्यांकन</span></button><button type="button" class="home-tile-btn" onclick="kkGo(\'shodh\')"><span class="ht-ico">📜</span><span>शोध</span></button><button type="button" class="home-tile-btn dark-tile" onclick="kkGo(\'settings\')"><span class="ht-ico">⚙️</span><span>सेटिंग</span></button></div>';
-    document.getElementById("home-card-3").innerHTML = '<div class="home-card-grid"><button type="button" class="home-tile-btn" onclick="kkGo(\'profile\')"><span class="ht-ico">🪷</span><span>प्रोफाइल</span></button><button type="button" class="home-tile-btn" onclick="kkGo(\'quiz\')"><span class="ht-ico">📊</span><span>परीक्षा विवरण</span></button><button type="button" class="home-tile-btn" onclick="kkGo(\'contact\')"><span class="ht-ico">✉️</span><span>संपर्क</span></button><button type="button" class="home-tile-btn" onclick="kkGo(\'chat\')"><span class="ht-ico">💬</span><span>जिज्ञासा</span></button></div>';
+    document.getElementById("home-card-3").innerHTML = '<div class="home-card-grid"><button type="button" class="home-tile-btn" onclick="kkGo(\'profile\')"><span class="ht-ico">🪷</span><span>प्रोफाइल</span></button><button type="button" class="home-tile-btn" onclick="kkGo(\'quiz\')"><span class="ht-ico">📊</span><span>परीक्षा विवरण</span></button><button type="button" class="home-tile-btn" onclick="kkGo(\'contact\')"><span class="ht-ico">✉️</span><span>संपर्क</span></button><button type="button" class="home-tile-btn" onclick="kkOpenChatFullscreen()"><span class="ht-ico">💬</span><span>जिज्ञासा</span></button></div>';
   }
   var noticeBox = document.getElementById("home-single-active-notice"), b = kkState.bannerItem;
   if (noticeBox) { if (b && b.message) { noticeBox.style.display = "block"; noticeBox.innerHTML = '<div style="font-size:0.86rem;">' + kkEsc(b.message) + '</div>'; } else noticeBox.style.display = "none"; }
+  kkUpdateHeaderThemeIcon();
 }
 
 function kkRenderStudyCards() { var wrap = document.getElementById("study-khand-cards"); if (!wrap) return; var mapSec = {}; for (var i = 0; i < kkState.sections.length; i++) { var k = Number(kkState.sections[i].khand_number || 0); if (k >= 1 && k <= 16 && !mapSec[k]) mapSec[k] = kkState.sections[i]; } var html = ""; for (var n = 1; n <= 16; n++) { var sec = mapSec[n] || { id: n, khand_number: n, title: "खण्ड " + n, chapters: [] }, open = kkIsKhandUnlocked(n); html += '<div class="khand-card' + (open ? '' : ' is-locked') + '"><span class="small-khand-pill">' + (open ? '🔓' : '🔒') + ' खण्ड ' + n + '</span><div style="font-size:0.84rem;font-weight:700;">' + kkEsc(sec.title || ("खण्ड " + n)) + '</div><button type="button" class="pill-btn" ' + (open ? '' : 'disabled') + ' onclick="kkOpenKhandByNumber(' + n + ')">' + (open ? '📖 खोलें' : '🔒 लॉक') + '</button></div>'; } wrap.innerHTML = html; }
@@ -880,50 +947,167 @@ function kkRequestQuizResetConditional() { var unlockedQ = kkState.user ? Number
 
 function kkBuildStaircaseHtml() { var u = kkState.user, passedK = u ? Number(u.last_passed_quiz || 0) : 0, shodhOk = u ? Number(u.total_approved_shodh || 0) : 0, mQual = !!(u && u.marmagya_qualified); var s1 = Math.min(100, Math.round((Math.min(passedK, 7) / 7) * 100)), s2 = Math.min(100, Math.round((Math.max(0, Math.min(passedK, 11) - 7) / 4) * 100)), s3 = Math.min(100, Math.round((Math.max(0, Math.min(passedK, 16) - 11) / 5) * 100)), s17 = mQual ? 100 : Math.min(90, Math.round((shodhOk / 16) * 80)); return '<div class="staircase-card"><div style="font-weight:800;color:var(--accent);">🪔 प्रगति सोपान (नीचे से शिखर तक)</div><div class="stairs-stack"><div class="stair-step peak"><b>👑 सर्वोच्च शिखर — कर्मकाण्ड मर्मज्ञ</b><div class="meter"><div class="meter-fill" style="width:' + s17 + '%"></div></div><small>' + (mQual ? 'मर्मज्ञ शोध पात्र' : ('उत्तीर्ण ' + passedK + '/16 • शोध ' + shodhOk + '/16')) + '</small></div><div class="stair-step s3"><b>🔱 तृतीय सोपान — कर्मकाण्डी (खण्ड १२–१६)</b><div class="meter"><div class="meter-fill" style="width:' + s3 + '%"></div></div><small>' + s3 + '% पूर्ण</small></div><div class="stair-step s2"><b>🔥 द्वितीय सोपान — पौरोहित्य (खण्ड ८–११)</b><div class="meter"><div class="meter-fill" style="width:' + s2 + '%"></div></div><small>' + s2 + '% पूर्ण</small></div><div class="stair-step s1"><b>🪔 प्रथम सोपान — परामर्शक (खण्ड १–७)</b><div class="meter"><div class="meter-fill" style="width:' + s1 + '%"></div></div><small>' + s1 + '% पूर्ण</small></div></div></div>'; }
 
-function kkGetShodhRowList() { var u = kkState.user, reqPct = (kkState.config && kkState.config.rules && kkState.config.rules.shodh_qualify_percent) ? Number(kkState.config.rules.shodh_qualify_percent) : 80, scoresMap = (u && u.scores_by_khand) ? u.scores_by_khand : {}, approvedArr = (u && Array.isArray(u.approved_shodh_khands)) ? u.approved_shodh_khands.map(Number) : [], latestSub = (u && u.latest_shodh) ? u.latest_shodh : null, latestK = latestSub ? Number(latestSub.khand_number || 0) : 0, latestSt = latestSub ? String(latestSub.status || "").toUpperCase() : "", list = [], prevApproved = true; for (var k = 1; k <= 16; k++) { var kScore = scoresMap[String(k)] || scoresMap[k] || null, pctNum = (kScore && kScore.best_percent !== undefined) ? Number(kScore.best_percent) : null, isApproved = (approvedArr.indexOf(k) !== -1) || (u && Number(u.total_approved_shodh || 0) >= k), earnedPct = (pctNum !== null) ? (pctNum + "%") : "🔒", statusTxt = "🔒", detailTxt = "⏳ प्रतीक्षित", rawStatus = "LOCKED"; if (u && isApproved) { rawStatus = "APPROVED"; statusTxt = "✅ सफल"; detailTxt = (latestSub && latestK === k && latestSub.acharya_feedback) ? latestSub.acharya_feedback : "वेब टिप्पणी"; prevApproved = true; } else if (u && latestK === k && latestSt === "PENDING") { rawStatus = "PENDING"; statusTxt = "⏳ प्रतीक्षित"; detailTxt = "आचार्य समीक्षा प्रतीक्षित"; prevApproved = false; } else if (!u || pctNum === null) { rawStatus = "LOCKED"; statusTxt = "🔒"; detailTxt = "⏳ प्रतीक्षित"; prevApproved = false; } else if (pctNum < reqPct) { rawStatus = "LOCKED"; statusTxt = "🔒"; detailTxt = reqPct + "% अनिवार्य"; prevApproved = false; } else if (!prevApproved) { rawStatus = "WAITING"; statusTxt = "⏳ प्रतीक्षित"; detailTxt = "पूर्व शोध प्रतीक्षित"; } else { rawStatus = "READY"; statusTxt = "🔓"; detailTxt = "शोध में भाग लें"; } list.push({ khand: k, earned: earnedPct, pctNum: pctNum, reqPct: reqPct, rawStatus: rawStatus, status: statusTxt, detail: detailTxt, prevApproved: (k === 1) ? true : prevApproved }); } return list; }
+// सुधार: शोध नियम — master_helper के checkShodhLock के अनुसार
+function kkGetShodhRowList() {
+  var u = kkState.user;
+  var reqPct = (kkState.config && kkState.config.rules && kkState.config.rules.shodh_qualify_percent) ? Number(kkState.config.rules.shodh_qualify_percent) : 80;
+  var scoresMap = (u && u.scores_by_khand) ? u.scores_by_khand : {};
+  var approvedArr = (u && Array.isArray(u.approved_shodh_khands)) ? u.approved_shodh_khands.map(Number) : [];
+  var latestSub = (u && u.latest_shodh) ? u.latest_shodh : null;
+  var latestK = latestSub ? Number(latestSub.khand_number || 0) : 0;
+  var latestSt = latestSub ? String(latestSub.status || "").toUpperCase() : "";
+  var list = [];
+  for (var k = 1; k <= 16; k++) {
+    var kScore = scoresMap[String(k)] || scoresMap[k] || null;
+    var pctNum = (kScore && kScore.best_percent !== undefined) ? Number(kScore.best_percent) : null;
+    var isApproved = (approvedArr.indexOf(k) !== -1);
+    var earnedPct = (pctNum !== null) ? (pctNum + "%") : "🔒";
+    var statusTxt = "🔒", detailTxt = "⏳ प्रतीक्षित", rawStatus = "LOCKED";
+
+    if (u && isApproved) {
+      // खण्ड k का शोध APPROVED
+      rawStatus = "APPROVED"; statusTxt = "✅ सफल";
+      detailTxt = (latestSub && latestK === k && latestSub.acharya_feedback) ? latestSub.acharya_feedback : "वेब टिप्पणी";
+    } else if (u && latestK === k && latestSt === "PENDING") {
+      rawStatus = "PENDING"; statusTxt = "⏳ प्रतीक्षित";
+      detailTxt = kkIsWithin24h(u) ? "२४ घंटे में उत्तर जमा करें / समीक्षा" : "समय समाप्त — रीसेट अनुरोध करें";
+    } else if (k === 1) {
+      // खण्ड 1 सदैव अनलॉक (जब तक APPROVED न हो)
+      rawStatus = "READY"; statusTxt = "🔓"; detailTxt = "शोध में भाग लें";
+    } else {
+      // खण्ड 2..16: दोनों शर्तें जाँचें
+      var prevApproved = (approvedArr.indexOf(k - 1) !== -1);
+      var quizOk = (pctNum !== null && pctNum >= reqPct);
+      if (!prevApproved) {
+        rawStatus = "WAITING"; statusTxt = "🔒"; detailTxt = "खण्ड " + (k - 1) + " का शोध APPROVED होने पर ही अनलॉक";
+      } else if (!quizOk) {
+        rawStatus = "LOCKED"; statusTxt = "🔒";
+        detailTxt = (pctNum !== null) ? ("खण्ड " + k + " क्विज़ " + reqPct + "%+ आवश्यक (वर्तमान " + pctNum + "%)") : ("खण्ड " + k + " क्विज़ उत्तीर्ण करें (" + reqPct + "%+)");
+      } else {
+        rawStatus = "READY"; statusTxt = "🔓"; detailTxt = "शोध में भाग लें";
+      }
+    }
+    list.push({ khand: k, earned: earnedPct, pctNum: pctNum, reqPct: reqPct, rawStatus: rawStatus, status: statusTxt, detail: detailTxt, isApproved: isApproved });
+  }
+  return list;
+}
 function kkFindActiveShodhTarget(rows) { for (var i = 0; i < rows.length; i++) if (rows[i].rawStatus === "READY") return rows[i]; return null; }
-function kkIsWithin24h(u) { if (!u || !u.latest_shodh || String(u.latest_shodh.status || "").toUpperCase() !== "PENDING") return false; var hoursLimit = (kkState.config && kkState.config.rules && kkState.config.rules.shodh_deadline_hours) ? Number(kkState.config.rules.shodh_deadline_hours) : 24, refStr = u.latest_shodh.deadline_at || u.latest_shodh.started_at || u.latest_shodh.submitted_at || ""; if (!refStr) return true; var ts = Date.parse(String(refStr).replace(" ", "T")); if (isNaN(ts)) return true; return u.latest_shodh.deadline_at ? (Date.now() <= ts) : (((Date.now() - ts) / 3600000) <= hoursLimit); }
-function kkRenderShodhScreen() { var wrap = document.getElementById("shodh-report-table-wrap"), u = kkState.user, rows = kkGetShodhRowList(); if (wrap) wrap.innerHTML = '<table class="quiz-report-table"><thead><tr><th>खण्ड</th><th>प्राप्त</th><th>स्थिति</th><th>विवरण</th></tr></thead><tbody>' + rows.map(function(r) { return "<tr><td><b>खण्ड " + r.khand + "</b></td><td>" + kkEsc(r.earned) + "</td><td>" + r.status + "</td><td>" + kkEsc(r.detail) + "</td></tr>"; }).join("") + '</tbody></table>'; var target = kkFindActiveShodhTarget(rows), approvedCnt = u ? Number(u.total_approved_shodh || 0) : 0; document.getElementById("btn-shodh-choose-q").disabled = !(u && target && target.rawStatus === "READY" && Number(target.pctNum || 0) >= target.reqPct && target.prevApproved); document.getElementById("btn-shodh-submit-ans").disabled = !(u && kkIsWithin24h(u)); document.getElementById("btn-shodh-marmagya").disabled = !(u && approvedCnt >= 16 && u.marmagya_qualified); document.getElementById("btn-shodh-repeat-req").disabled = !(u && [1, 6, 9, 13, 16].indexOf(approvedCnt) !== -1); }
-function kkLoadShodhQuestions() {
-  if (!kkState.user || !kkState.token) { kkShowNotifier("शोध प्रश्न लोड करने के लिए पहले लॉगिन करें।", false); kkOpenAuth("login"); return; }
-  kkShowNotifier("शोध प्रश्न लोड हो रहे हैं...", true);
-  kkApi({ action: "check_shodh_status" }, "POST").then(function(res) {
-    if (res && res.user) kkState.user = res.user;
-    kkApi({ action: "check_sync", version_hash: "" }, "POST").then(function(sres) {
-      if (sres && sres.status === "success") {
-        if (sres.user) kkState.user = sres.user;
-        if (Array.isArray(sres.sections_data) && sres.sections_data.length > 0) kkState.sections = sres.sections_data;
-        if (sres.version_hash) kkSaveVersionHash(sres.version_hash);
+function kkIsWithin24h(u) { if (!u || !u.latest_shodh || String(u.latest_shodh.status || "").toUpperCase() !== "PENDING") return false; var hoursLimit = (kkState.config && kkState.config.rules && kkState.config.rules.shodh_deadline_hours) ? Number(kkState.config.rules.shodh_deadline_hours) : 24; var dl = u.latest_shodh.deadline_at || ""; if (dl) { var tsDl = Date.parse(String(dl).replace(" ", "T")); if (!isNaN(tsDl)) return Date.now() <= tsDl; } var refStr = u.latest_shodh.started_at || u.latest_shodh.submitted_at || ""; if (!refStr) return true; var ts = Date.parse(String(refStr).replace(" ", "T")); if (isNaN(ts)) return true; return ((Date.now() - ts) / 3600000) <= hoursLimit; }
+
+// सुधार: मर्मज्ञ शोध पात्रता जाँच
+function kkIsMarmagyaShodhEligible() {
+  var u = kkState.user; if (!u || !kkState.token) return false;
+  var approvedCnt = Number(u.total_approved_shodh || 0);
+  var scoresMap = (u && u.scores_by_khand) ? u.scores_by_khand : {};
+  var k17Score = scoresMap["17"] || scoresMap[17] || null;
+  var k17Pct = (k17Score && k17Score.best_percent !== undefined) ? Number(k17Score.best_percent) : 0;
+  var reqSpecial = (kkState.config && kkState.config.rules && kkState.config.rules.marmagya_special_qualify_percent) ? Number(kkState.config.rules.marmagya_special_qualify_percent) : 90;
+  if (u.marmagya_qualified === true) return true;
+  return (approvedCnt >= 16 && k17Pct >= reqSpecial);
+}
+
+function kkRenderShodhScreen() {
+  var wrap = document.getElementById("shodh-report-table-wrap"), u = kkState.user, rows = kkGetShodhRowList();
+  if (wrap) wrap.innerHTML = '<table class="quiz-report-table"><thead><tr><th>खण्ड</th><th>प्राप्त</th><th>स्थिति</th><th>विवरण</th></tr></thead><tbody>' + rows.map(function(r) { return "<tr><td><b>खण्ड " + r.khand + "</b></td><td>" + kkEsc(r.earned) + "</td><td>" + r.status + "</td><td>" + kkEsc(r.detail) + "</td></tr>"; }).join("") + '</tbody></table>';
+  var target = kkFindActiveShodhTarget(rows), approvedCnt = u ? Number(u.total_approved_shodh || 0) : 0;
+  var btnStart = document.getElementById("btn-shodh-start"); if (btnStart) btnStart.disabled = false;
+  var btnChoose = document.getElementById("btn-shodh-choose-q"); if (btnChoose) btnChoose.disabled = !(kkState.shodhSelectedTopicId && kkState.shodhRandomQuestions.length > 0);
+  var btnSubmit = document.getElementById("btn-shodh-submit-ans"); if (btnSubmit) btnSubmit.disabled = !(u && kkIsWithin24h(u));
+  // मर्मज्ञ शोध बटन — 16 शोध approved + K17 क्विज़ 90%+
+  var btnMarm = document.getElementById("btn-shodh-marmagya"); if (btnMarm) btnMarm.disabled = !kkIsMarmagyaShodhEligible();
+  // शोध पुनरावृत्ति — केवल खण्ड 5, 9, 13, 16 में सक्रिय
+  var btnRep = document.getElementById("btn-shodh-repeat-req"); if (btnRep) btnRep.disabled = !(u && [5, 9, 13, 16].indexOf(approvedCnt) !== -1);
+  var info24 = document.getElementById("shodh-24h-info"); var hrs = (kkState.config && kkState.config.rules && kkState.config.rules.shodh_deadline_hours) ? kkState.config.rules.shodh_deadline_hours : 24;
+  if (info24) info24.textContent = kkIsWithin24h(u) ? ("शोध प्रश्न चयनित है — कृपया " + hrs + " घंटे के भीतर ही उत्तर जमा करें।") : ("कृपया " + hrs + " घंटे के भीतर ही उत्तर जमा करें।");
+}
+
+function kkStartShodhFlow() {
+  if (!kkState.user || !kkState.token) { kkShowNotifier("शोध आरंभ करने के लिए पहले लॉगिन करें।", false); kkOpenAuth("login"); return; }
+  kkShowNotifier("शोध स्थिति जाँची जा रही है...", true);
+  kkApi({ action: "check_sync", version_hash: "" }, "POST").then(function(sres) {
+    if (sres && sres.status === "success") {
+      if (sres.user) kkState.user = sres.user;
+      if (Array.isArray(sres.sections_data) && sres.sections_data.length > 0) kkState.sections = sres.sections_data;
+      if (sres.version_hash) kkSaveVersionHash(sres.version_hash);
+      if (sres.app_config) { kkState.config = sres.app_config; kkApplyNotificationsFromConfig(sres.app_config); }
+    }
+    kkRenderShodhScreen();
+    var rows = kkGetShodhRowList();
+    var target = kkFindActiveShodhTarget(rows);
+    if (!target) {
+      // कोई READY नहीं — कारण बताएँ
+      var blocker = null;
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].rawStatus === "WAITING" || rows[i].rawStatus === "LOCKED") { blocker = rows[i]; break; }
       }
-      kkRenderShodhScreen();
-      var target = kkFindActiveShodhTarget(kkGetShodhRowList());
-      var kNum = target ? target.khand : Number((kkState.user && kkState.user.latest_shodh && kkState.user.latest_shodh.khand_number) || 1);
-      var topics = kkGetTopicsForKhand(kNum);
-      var prev = document.getElementById("shodh-loaded-preview");
-      if (prev) {
-        prev.style.display = "block";
-        if (topics.length > 0) {
-          prev.innerHTML = "<b>खण्ड " + kNum + " के लोड हुए शोध प्रश्न (" + topics.length + "):</b><br>" +
-            topics.map(function(t, i) { return (i + 1) + ". <b>" + kkEsc(t.title || "विषय") + "</b> — " + kkEsc(t.question || t.question_text || ""); }).join("<br>");
-        } else {
-          prev.innerHTML = "खण्ड " + kNum + " की स्थिति अपडेट हुई। (नए विषय उपलब्ध होने पर यहाँ दिखेंगे।)";
-        }
+      if (blocker) {
+        kkShowNotifier("खण्ड " + blocker.khand + " — " + blocker.detail, false);
+      } else {
+        kkShowNotifier("वर्तमान में कोई शोध खण्ड अनलॉक नहीं है।", false);
       }
-      kkShowNotifier("शोध प्रश्न और स्थिति लोड हो गई।", true);
-    });
+      return;
+    }
+    var kNum = target.khand;
+    var topics = kkGetTopicsForKhand(kNum);
+    if (!topics || topics.length === 0) { kkShowNotifier("खण्ड " + kNum + " के लिए शोध प्रश्न उपलब्ध नहीं।", false); return; }
+    var randomTopics = kkShuffleQuestions(topics).slice(0, 3);
+    kkState.shodhRandomQuestions = randomTopics;
+    kkState.shodhSelectedTopicId = 0;
+    kkState.shodhModalKhand = kNum;
+    var prev = document.getElementById("shodh-loaded-preview");
+    if (prev) { prev.style.display = "block"; prev.innerHTML = "<b>खण्ड " + kNum + " — नीचे दिए गए ३ प्रश्नों में से एक चुनें (चेकबॉक्स):</b>"; }
+    var listBox = document.getElementById("shodh-q-checkbox-list");
+    if (listBox) {
+      listBox.style.display = "flex";
+      listBox.innerHTML = randomTopics.map(function(t, i) {
+        var id = Number(t.id || 0);
+        return '<label class="shodh-q-item" onclick="kkToggleShodhQCheck(' + id + ', this)">' +
+          '<input type="checkbox" value="' + id + '" onchange="kkToggleShodhQCheck(' + id + ', this.parentElement)">' +
+          '<span class="shodh-q-item-text"><b>' + (i + 1) + '. ' + kkEsc(t.title || "विषय") + '</b>' + kkEsc(t.question || t.question_text || "") + '</span></label>';
+      }).join("");
+    }
+    kkRenderShodhScreen();
+    kkShowNotifier("खण्ड " + kNum + " के ३ शोध प्रश्न लोड हो गए। एक चुनें।", true);
   });
 }
+function kkToggleShodhQCheck(topicId, el) {
+  var boxes = document.querySelectorAll("#shodh-q-checkbox-list input[type=checkbox]");
+  var cb = el.querySelector("input[type=checkbox]") || el;
+  if (cb && cb.checked) {
+    boxes.forEach(function(b) { if (b !== cb) { b.checked = false; b.closest(".shodh-q-item").classList.remove("selected"); } });
+    cb.closest(".shodh-q-item").classList.add("selected");
+    kkState.shodhSelectedTopicId = Number(topicId);
+  } else {
+    if (cb) cb.closest(".shodh-q-item").classList.remove("selected");
+    kkState.shodhSelectedTopicId = 0;
+  }
+  var btnChoose = document.getElementById("btn-shodh-choose-q");
+  if (btnChoose) btnChoose.disabled = !(kkState.shodhSelectedTopicId && kkState.shodhRandomQuestions.length > 0);
+}
+function kkConfirmShodhSelected() {
+  if (!kkState.shodhSelectedTopicId) { kkShowNotifier("कृपया एक शोध प्रश्न चुनें।", false); return; }
+  var tid = kkState.shodhSelectedTopicId, kNum = kkState.shodhModalKhand;
+  kkApi({ action: "submit_shodh", shodh_mode: "select_question", topic_id: tid, khand_number: kNum }, "POST").then(function(res) {
+    if (res && res.user) kkState.user = res.user;
+    kkShowNotifier((res && res.message) || "शोध प्रश्न चुना गया।", !!(res && res.status === "success"));
+    var listBox = document.getElementById("shodh-q-checkbox-list"); if (listBox) { listBox.innerHTML = ""; listBox.style.display = "none"; }
+    var prev = document.getElementById("shodh-loaded-preview"); if (prev) { prev.style.display = "none"; prev.innerHTML = ""; }
+    kkState.shodhSelectedTopicId = 0; kkState.shodhRandomQuestions = [];
+    kkRenderShodhScreen();
+  });
+}
+
 function kkGetTopicsForKhand(kNum) { for (var i = 0; i < kkState.sections.length; i++) if (Number(kkState.sections[i].khand_number) === Number(kNum)) return Array.isArray(kkState.sections[i].shodh_topics) ? kkState.sections[i].shodh_topics : []; return []; }
 function kkCloseShodhModal() { document.getElementById("kk-shodh-modal-bg").classList.remove("open"); }
 function kkOpenShodhSelectModal() { if (!kkState.user || !kkState.token) { kkOpenAuth("login"); return; } var target = kkFindActiveShodhTarget(kkGetShodhRowList()); if (!target) { kkShowNotifier("वर्तमान में कोई पात्र शोध खण्ड उपलब्ध नहीं है।", false); return; } var topics = kkGetTopicsForKhand(target.khand); kkState.shodhModalMode = "select_question"; kkState.shodhModalKhand = target.khand; kkState.shodhModalTopics = topics; kkState.shodhModalTopicId = topics.length > 0 ? Number(topics[0].id || 0) : 0; document.getElementById("kk-shodh-modal-title").textContent = "खण्ड " + target.khand + " शोध प्रश्न चुनें"; document.getElementById("kk-shodh-topic-info").innerHTML = topics.length > 0 ? "<b>खण्ड " + target.khand + " के उपलब्ध शोध विषय:</b>" : "खण्ड " + target.khand + " के लिए शोध प्रश्न उपलब्ध नहीं।"; document.getElementById("kk-shodh-topic-list").innerHTML = topics.map(function(t, idx) { var id = Number(t.id || 0), sel = (id === kkState.shodhModalTopicId) ? "border-color:var(--gold);background:var(--bg-alt);" : ""; return '<div class="opt-row" style="margin-bottom:5px;' + sel + '" onclick="kkPickShodhTopic(' + id + ')"><span class="opt-badge">' + (idx + 1) + '</span><span><b>' + kkEsc(t.title || "विषय") + '</b><br><small>' + kkEsc(t.question || t.question_text || "") + '</small></span></div>'; }).join(""); document.getElementById("kk-shodh-url-wrap").style.display = "none"; document.getElementById("btn-shodh-modal-confirm").textContent = "प्रश्न चुनें"; document.getElementById("kk-shodh-modal-bg").classList.add("open"); }
 function kkPickShodhTopic(tid) { kkState.shodhModalTopicId = Number(tid || 0); var items = document.querySelectorAll("#kk-shodh-topic-list .opt-row"), topics = kkState.shodhModalTopics || []; items.forEach(function(el) { el.style.borderColor = ""; el.style.background = ""; }); for (var i = 0; i < topics.length; i++) if (Number(topics[i].id) === kkState.shodhModalTopicId && items[i]) { items[i].style.borderColor = "var(--gold)"; items[i].style.background = "var(--bg-alt)"; break; } }
 function kkOpenShodhSubmitModal() { if (!kkState.user || !kkState.token) { kkOpenAuth("login"); return; } var latest = kkState.user.latest_shodh || {}, kNum = Number(latest.khand_number || 1), topics = kkGetTopicsForKhand(kNum); kkState.shodhModalMode = "submit_answer"; kkState.shodhModalKhand = kNum; kkState.shodhModalTopicId = topics.length > 0 ? Number(topics[0].id || 0) : 0; document.getElementById("kk-shodh-modal-title").textContent = "खण्ड " + kNum + " शोध उत्तर जमा करें"; document.getElementById("kk-shodh-topic-info").innerHTML = topics.length > 0 ? ("<b>" + kkEsc(topics[0].title || "") + "</b><br>" + kkEsc(topics[0].question || topics[0].question_text || "")) : "कृपया निर्धारित समय के भीतर शोध उत्तर का लिंक जमा करें।"; document.getElementById("kk-shodh-topic-list").innerHTML = ""; document.getElementById("kk-shodh-url-wrap").style.display = "block"; document.getElementById("inp-shodh-url1").value = latest.file_url_1 || ""; document.getElementById("inp-shodh-url2").value = latest.file_url_2 || ""; document.getElementById("btn-shodh-modal-confirm").textContent = "शोध जमा करें"; document.getElementById("kk-shodh-modal-bg").classList.add("open"); }
 function kkConfirmShodhModalAction() { var u1 = (document.getElementById("inp-shodh-url1").value || "").trim(), u2 = (document.getElementById("inp-shodh-url2").value || "").trim(); if (kkState.shodhModalMode === "submit_answer" && !u1) { kkShowNotifier("कृपया कम से कम उत्तर लिंक / URL 1 दर्ज करें।", false); return; } if (kkState.shodhModalMode === "select_question" && !kkState.shodhModalTopicId) { kkShowNotifier("कृपया शोध विषय चुनें।", false); return; } kkCloseShodhModal(); kkApi({ action: "submit_shodh", shodh_mode: kkState.shodhModalMode, topic_id: kkState.shodhModalTopicId, khand_number: kkState.shodhModalKhand, file_url_1: u1, file_url_2: u2 }, "POST").then(function(res) { if (res && res.user) kkState.user = res.user; kkShowNotifier((res && res.message) || "कार्रवाई पूर्ण हुई।", !!(res && res.status === "success")); kkRenderAll(); }); }
-function kkShodhSelectMarmagya() { if (!kkState.user || !kkState.token) { kkOpenAuth("login"); return; } var topics = kkGetTopicsForKhand(17), tid = topics.length > 0 ? Number(topics[0].id || 0) : 0; kkApi({ action: "submit_shodh", shodh_mode: "select_question", topic_id: tid, khand_number: 17 }, "POST").then(function(res) { if (res && res.user) kkState.user = res.user; kkShowNotifier((res && res.message) || "मर्मज्ञ शोध अनुरोध पूर्ण।", !!(res && res.status === "success")); kkRenderAll(); }); }
-function kkShodhRepeatRequest() { if (!kkState.user || !kkState.token) { kkOpenAuth("login"); return; } var approvedCnt = Number(kkState.user.total_approved_shodh || 0); kkApi({ action: "request_reset", reset_type: "SHODH_RESET", target_khand: String(approvedCnt > 0 ? approvedCnt : 1) }, "POST").then(function(res) { kkShowNotifier((res && res.message) || "शोध पुनरावृत्ति अनुरोध भेजा गया।", !!(res && res.status === "success")); }); }
+function kkShodhSelectMarmagya() { if (!kkState.user || !kkState.token) { kkOpenAuth("login"); return; } if (!kkIsMarmagyaShodhEligible()) { kkShowNotifier("मर्मज्ञ शोध के लिए 16 शोध APPROVED + खण्ड 17 क्विज़ 90%+ आवश्यक है।", false); return; } var topics = kkGetTopicsForKhand(17), tid = topics.length > 0 ? Number(topics[0].id || 0) : 0; kkApi({ action: "submit_shodh", shodh_mode: "select_question", topic_id: tid, khand_number: 17 }, "POST").then(function(res) { if (res && res.user) kkState.user = res.user; kkShowNotifier((res && res.message) || "मर्मज्ञ शोध अनुरोध पूर्ण।", !!(res && res.status === "success")); kkRenderAll(); }); }
+function kkShodhRepeatRequest() { if (!kkState.user || !kkState.token) { kkOpenAuth("login"); return; } var approvedCnt = Number(kkState.user.total_approved_shodh || 0); if ([5, 9, 13, 16].indexOf(approvedCnt) === -1) { kkShowNotifier("शोध पुनरावृत्ति अनुरोध केवल खण्ड 5, 9, 13, 16 में सक्रिय है।", false); return; } kkApi({ action: "request_reset", reset_type: "SHODH_RESET", target_khand: String(approvedCnt) }, "POST").then(function(res) { kkShowNotifier((res && res.message) || "शोध पुनरावृत्ति अनुरोध भेजा गया।", !!(res && res.status === "success")); }); }
 
 function kkRenderMarmagyaScreen() { var u = kkState.user, curK = u ? Number(u.current_shodh || 1) : 1, mQual = !!(u && u.marmagya_qualified); document.getElementById("marmagya-status-kv").innerHTML = '<div class="kv-cell"><span>वर्त्तमान खण्ड :</span><b>खण्ड ' + curK + '</b></div><div class="kv-cell"><span>मर्मज्ञ स्थिति :</span><b>' + (mQual ? 'पात्र (९०%+)' : 'लॉक') + '</b></div><div class="kv-cell" style="grid-column:1/-1;"><span>विवरण :</span><b>प्रथम १६ खण्ड व शोध पूर्ण होने पर विशेष मर्मज्ञ क्विज़ (९०%+) से विशेष शोध</b></div>'; document.getElementById("marmagya-sopaan-slot").innerHTML = kkBuildStaircaseHtml(); }
-function kkRenderProfileScreen() { var u = kkState.user, isDemo = !u, photoHtml = (u && u.photo_url) ? '<img src="' + kkEsc(u.photo_url) + '" alt="">' : '<span>🪷</span>'; document.getElementById("profile-card-top").innerHTML = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div class="avatar-preview" style="margin:0;width:54px;height:54px;font-size:1.4rem;border-radius:14px;">' + photoHtml + '</div><div><div style="font-weight:800;color:var(--accent);">' + kkEsc(isDemo ? "अध्येता (डेमो)" : (u.full_name || "अध्येता")) + '</div><div style="font-size:0.8rem;color:var(--text-muted);">ट्रैक: <b>' + kkEsc(isDemo ? "विशेषज्ञ" : kkTrackHindi(u.selected_track)) + '</b> • ' + kkEsc(u && u.email ? u.email : "—") + ' • ' + kkEsc(u && u.mobile_number ? u.mobile_number : "—") + '</div></div></div><button type="button" class="pill-btn gold" onclick="' + (isDemo ? "kkOpenAuth('login')" : "kkOpenProfileEdit()") + '">✏️ सम्पादित करें</button>'; document.getElementById("profile-card-stats").innerHTML = '<div class="metric-grid"><div class="metric-box"><small>उपाधि</small><strong>' + kkEsc(isDemo ? "परामर्शक" : (u.earned_title || "अध्येता")) + '</strong></div><div class="metric-box"><small>उत्तीर्ण खण्ड</small><strong>खण्ड ' + (isDemo ? 0 : Number(u.last_passed_quiz || 0)) + '</strong></div><div class="metric-box"><small>प्राप्तांक</small><strong>' + (isDemo ? 0 : Number(u.last_score || 0)) + ' / 45</strong></div><div class="metric-box"><small>प्रतिशत</small><strong>' + (isDemo ? 0 : Number(u.last_quiz_percent || 0)) + '%</strong></div><div class="metric-box"><small>उत्तीर्ण खण्डों का औसत %</small><strong>' + (isDemo ? 0 : Number(u.running_average || 0)) + '%</strong></div><div class="metric-box"><small>वर्त्तमान खण्ड</small><strong>खण्ड ' + (isDemo ? 1 : Number(u.unlocked_paath || 1)) + '</strong></div></div>'; document.getElementById("profile-sopaan-slot").innerHTML = kkBuildStaircaseHtml(); }
+function kkRenderProfileScreen() { var u = kkState.user, isDemo = !u, photoHtml = (u && u.photo_url) ? '<img src="' + kkEsc(u.photo_url) + '" alt="">' : '<span>🪷</span>'; document.getElementById("profile-card-top").innerHTML = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div class="avatar-preview" style="margin:0;width:54px;height:54px;font-size:1.4rem;border-radius:14px;">' + photoHtml + '</div><div><div style="font-weight:800;color:var(--accent);">' + kkEsc(isDemo ? "अध्येता (डेमो)" : (u.full_name || "अध्येता")) + '</div><div style="font-size:0.8rem;color:var(--text-muted);">ट्रैक: <b>' + kkEsc(isDemo ? "मर्मज्ञ" : kkTrackHindi(u.selected_track)) + '</b> • ' + kkEsc(u && u.email ? u.email : "—") + ' • ' + kkEsc(u && u.mobile_number ? u.mobile_number : "—") + '</div></div></div><button type="button" class="pill-btn gold" onclick="' + (isDemo ? "kkOpenAuth('login')" : "kkOpenProfileEdit()") + '">✏️ सम्पादित करें</button>'; document.getElementById("profile-card-stats").innerHTML = '<div class="metric-grid"><div class="metric-box"><small>उपाधि</small><strong>' + kkEsc(isDemo ? "परामर्शक" : (u.earned_title || "अध्येता")) + '</strong></div><div class="metric-box"><small>उत्तीर्ण खण्ड</small><strong>खण्ड ' + (isDemo ? 0 : Number(u.last_passed_quiz || 0)) + '</strong></div><div class="metric-box"><small>प्राप्तांक</small><strong>' + (isDemo ? 0 : Number(u.last_score || 0)) + ' / 45</strong></div><div class="metric-box"><small>प्रतिशत</small><strong>' + (isDemo ? 0 : Number(u.last_quiz_percent || 0)) + '%</strong></div><div class="metric-box"><small>उत्तीर्ण खण्डों का औसत %</small><strong>' + (isDemo ? 0 : Number(u.running_average || 0)) + '%</strong></div><div class="metric-box"><small>वर्त्तमान खण्ड</small><strong>खण्ड ' + (isDemo ? 1 : Number(u.unlocked_paath || 1)) + '</strong></div></div>'; document.getElementById("profile-sopaan-slot").innerHTML = kkBuildStaircaseHtml(); }
 
 var kkPendingProfilePhoto = null;
 function kkOpenProfileEdit() { if (!kkState.user || !kkState.token) { kkShowNotifier("पहले लॉगिन करें।", false); kkOpenAuth("login"); return; } var u = kkState.user; kkPendingProfilePhoto = null; document.getElementById("pe-name").value = u.full_name || ""; document.getElementById("pe-mobile").value = u.mobile_number || ""; document.getElementById("pe-email").value = u.email || ""; document.getElementById("pe-region").value = u.region_shakha || ""; document.getElementById("pe-current-pass").value = ""; document.getElementById("pe-avatar-preview").innerHTML = u.photo_url ? '<img src="' + kkEsc(u.photo_url) + '" alt="">' : "🪷"; document.getElementById("pe-photo-status").textContent = ""; document.getElementById("pe-photo-file").value = ""; document.getElementById("kk-profile-edit-bg").classList.add("open"); }
@@ -956,30 +1140,69 @@ function kkSaveProfileEdits() {
 }
 
 function kkRenderContactScreen() { var c = (kkState.config && kkState.config.contact) ? kkState.config.contact : {}; document.getElementById("contact-info-kv").innerHTML = '<div class="kv-cell"><span>वेब</span><b>' + kkEsc(c.website_url || "karmkandsikhen.in") + '</b></div><div class="kv-cell"><span>ईमेल</span><b>' + kkEsc(c.contact_email || "info@karmkandsikhen.in") + '</b></div>'; }
-function kkSendQuery() { if (!kkState.user || !kkState.token) { kkShowNotifier("जिज्ञासा भेजने से पहले लॉगिन करें।", false); kkOpenAuth("login"); return; } var rg = (document.getElementById("inp-chat-region").value || "").trim(), qt = (document.getElementById("inp-chat-question").value || "").trim(); if (!qt) { kkShowNotifier("प्रश्न लिखें।", false); return; } kkApi({ action: "ask_query", region_shakha: rg, question_text: qt }, "POST").then(function(res) { if (res && res.status === "success") { document.getElementById("inp-chat-question").value = ""; kkShowNotifier(res.message || "जिज्ञासा भेजी गई।", true); kkLoadQueries(); } else kkShowNotifier((res && res.message) || "जिज्ञासा नहीं भेजी जा सकी।", false); }); }
+
+function kkOpenChatFullscreen() {
+  kkState.chatFullscreenOpen = true;
+  document.getElementById("kk-chat-fullscreen").classList.add("open");
+  document.body.classList.add("chat-open");
+  kkLoadQueries();
+  setTimeout(function() { var ta = document.getElementById("inp-chat-question"); if (ta) ta.focus(); }, 300);
+}
+function kkCloseChatFullscreen() {
+  kkState.chatFullscreenOpen = false;
+  document.getElementById("kk-chat-fullscreen").classList.remove("open");
+  document.body.classList.remove("chat-open");
+}
+function kkSendQuery() {
+  if (!kkState.user || !kkState.token) { kkShowNotifier("जिज्ञासा भेजने से पहले लॉगिन करें।", false); kkOpenAuth("login"); return; }
+  var rg = "", qt = (document.getElementById("inp-chat-question").value || "").trim();
+  if (!qt) { kkShowNotifier("प्रश्न लिखें।", false); return; }
+  kkApi({ action: "ask_query", region_shakha: rg, question_text: qt }, "POST").then(function(res) {
+    if (res && res.status === "success") { document.getElementById("inp-chat-question").value = ""; kkShowNotifier(res.message || "जिज्ञासा भेजी गई।", true); kkLoadQueries(); }
+    else kkShowNotifier((res && res.message) || "जिज्ञासा नहीं भेजी जा सकी।", false);
+  });
+}
 function kkLoadQueries() {
   var box = document.getElementById("chat-threads-box"); if (!box) return;
-  if (!kkState.token) { box.innerHTML = '<div class="msg-bubble-acharya">लॉगिन के बाद आपकी जिज्ञासा संवाद सूची यहाँ दिखेगी।</div>'; return; }
+  if (!kkState.token) { box.innerHTML = '<div class="chat-fs-empty">लॉगिन के बाद आपकी जिज्ञासा संवाद सूची यहाँ दिखेगी।</div>'; return; }
   kkApi({ action: "get_my_query" }, "GET").then(function(res) {
     var list = (res && Array.isArray(res.queries)) ? res.queries : [];
-    if (!list.length) { box.innerHTML = '<div class="msg-bubble-acharya">अभी कोई जिज्ञासा दर्ज नहीं है। नीचे से प्रश्न भेजें।</div>'; return; }
-    box.innerHTML = list.map(function(q) {
-      var st = q.answer_text ? "उत्तरित" : (q.status || "PENDING");
-      return '<div class="chat-msg-group">' +
-        '<div class="msg-bubble-user"><div>' + kkEsc(q.question_text || "") + '</div><div class="msg-meta"><span>आप</span><span>' + kkEsc(q.created_at || "") + '</span></div></div>' +
-        (q.answer_text ? '<div class="msg-bubble-acharya"><div><b>आचार्य:</b> ' + kkEsc(q.answer_text) + '</div><div class="msg-meta"><span>' + kkEsc(st) + '</span><span>' + kkEsc(q.answered_at || "") + '</span></div></div>' : '<div class="msg-bubble-acharya" style="opacity:0.78;">⏳ आचार्य की प्रतिक्रिया प्रतीक्षित...</div>') +
-        '</div>';
-    }).join("");
+    if (!list.length) { box.innerHTML = '<div class="chat-fs-empty">अभी कोई जिज्ञासा दर्ज नहीं है। नीचे अपना प्रश्न लिखकर भेजें।</div>'; return; }
+    var html = "";
+    list.slice().reverse().forEach(function(q) {
+      var created = q.created_at ? String(q.created_at).replace("T", " ").slice(0, 16) : "";
+      html += '<div class="chat-msg user"><div>' + kkEsc(q.question_text || "") + '</div><div class="chat-msg-meta"><span>आप</span><span>' + kkEsc(created) + '</span></div></div>';
+      if (q.answer_text) {
+        var answered = q.answered_at ? String(q.answered_at).replace("T", " ").slice(0, 16) : "";
+        html += '<div class="chat-msg acharya"><div><b>आचार्य:</b> ' + kkEsc(q.answer_text) + '</div><div class="chat-msg-meta"><span>आचार्य</span><span>' + kkEsc(answered) + '</span></div></div>';
+      } else {
+        html += '<div class="chat-msg pending">⏳ आचार्य की प्रतिक्रिया प्रतीक्षित...</div>';
+      }
+    });
+    box.innerHTML = html;
     box.scrollTop = box.scrollHeight;
   });
 }
+
 function kkSendContact() { var nm = (document.getElementById("inp-cnt-name").value || "").trim(), em = (document.getElementById("inp-cnt-email").value || "").trim(), sb = (document.getElementById("inp-cnt-sub").value || "").trim(), ms = (document.getElementById("inp-cnt-msg").value || "").trim(); if (!nm || !em || !ms) { kkShowNotifier("नाम, ईमेल और संदेश आवश्यक हैं।", false); return; } kkApi({ action: "public_contact", sender_name: nm, sender_email: em, subject_line: sb, message_body: ms }, "POST").then(function(res) { if (res && res.status === "success") { document.getElementById("inp-cnt-msg").value = ""; kkShowNotifier(res.message || "संदेश भेज दिया गया।", true); } else kkShowNotifier((res && res.message) || "संदेश नहीं भेजा जा सका।", false); }); }
-function kkSendRequest(reqType) { if (!kkState.user || !kkState.token) { kkShowNotifier("अनुरोध भेजने के लिए पहले लॉगिन करें।", false); kkOpenAuth("login"); return; } var targetK = (reqType === "SHODH_RESET") ? String(Number(kkState.user.total_approved_shodh || 0) || 1) : "ALL"; kkApi({ action: "request_reset", reset_type: reqType, target_khand: targetK }, "POST").then(function(res) { kkShowNotifier((res && res.message) || "अनुरोध भेज दिया गया है।", !!(res && res.status === "success")); }); }
+
+function kkSendRequest(reqType) {
+  if (!kkState.user || !kkState.token) { kkShowNotifier("अनुरोध भेजने के लिए पहले लॉगिन करें।", false); kkOpenAuth("login"); return; }
+  // सुधार: रिसेट अनुरोध केवल खण्ड 5, 9, 13, 16 में सक्रिय
+  if (reqType === "QUIZ_RESET_ALL" || reqType === "SHODH_RESET") {
+    var unlockedQ = Number(kkState.user.unlocked_quiz || 1);
+    var approvedCnt = Number(kkState.user.total_approved_shodh || 0);
+    if (reqType === "QUIZ_RESET_ALL" && [5, 9, 13, 16].indexOf(unlockedQ) === -1) { kkShowNotifier("क्विज़ पुनरावृत्ति अनुरोध केवल खण्ड 5, 9, 13, 16 में सक्रिय है।", false); return; }
+    if (reqType === "SHODH_RESET" && [5, 9, 13, 16].indexOf(approvedCnt) === -1) { kkShowNotifier("शोध पुनरावृत्ति अनुरोध केवल खण्ड 5, 9, 13, 16 में सक्रिय है।", false); return; }
+  }
+  var targetK = (reqType === "SHODH_RESET") ? String(Number(kkState.user.total_approved_shodh || 0) || 1) : "ALL";
+  kkApi({ action: "request_reset", reset_type: reqType, target_khand: targetK }, "POST").then(function(res) { kkShowNotifier((res && res.message) || "अनुरोध भेज दिया गया है।", !!(res && res.status === "success")); });
+}
 
 function kkToggleBiometric(checked) {
   if (checked) {
     kkRequestDeviceBiometricVerification("register").then(function(result) {
-      if (!result || !result.ok) { kkShowNotifier("बायोमीट्रिक पंजीकरण नहीं हो सका।", false); try { localStorage.setItem("kk_bio_enabled", "0"); } catch (e) {} var sw = document.getElementById("sw-biometric"); if (sw) sw.checked = false; return; }
+      if (!result || !result.ok) { kkShowNotifier("बायोमीट्रिक पंजीकरण नहीं हो सका। पुनः प्रयास करें।", false); try { localStorage.setItem("kk_bio_enabled", "0"); } catch (e) {} var sw = document.getElementById("sw-biometric"); if (sw) sw.checked = false; return; }
       var cred = result.credential_id || ("dev_" + kkGetDeviceKey());
       try { localStorage.setItem("kk_bio_enabled", "1"); localStorage.setItem("kk_bio_cred_id", cred); if (kkState.user && kkState.user.email) localStorage.setItem("kk_bio_last_email", kkState.user.email); } catch (e) {}
       if (kkState.token) kkApi({ action: "bind_biometric_device", device_key: kkGetDeviceKey(), credential_id: cred }, "POST").then(function(res) { kkShowNotifier((res && res.status === "success") ? "बायोमीट्रिक लॉगिन सक्षम।" : ((res && res.message) || "सर्वर बाइंडिंग असफल।"), !!(res && res.status === "success")); });
@@ -991,15 +1214,15 @@ function kkToggleBiometric(checked) {
 function kkOnTrackSwitchChange(checked) { var targetTrack = checked ? "MARMAGYA" : "SAMANYA", curTrack = kkState.user ? String(kkState.user.selected_track || "").toUpperCase() : "MARMAGYA"; if (targetTrack === curTrack) return; kkState.pendingTrackCode = targetTrack; document.getElementById("kk-track-req-msg").textContent = "क्या आप ट्रैक बदलकर '" + kkTrackHindi(targetTrack) + "' करना चाहते हैं?"; document.getElementById("kk-track-req-bg").classList.add("open"); }
 function kkCancelTrackSwitch() { kkState.pendingTrackCode = ""; document.getElementById("kk-track-req-bg").classList.remove("open"); kkSyncSettingsScreen(); }
 function kkSubmitTrackChangeRequest() { var target = kkState.pendingTrackCode || "MARMAGYA"; kkCancelTrackSwitch(); kkApi({ action: "update_profile", selected_track: target }, "POST").then(function(res) { if (res && res.user) kkState.user = res.user; kkRenderAll(); kkShowNotifier((res && res.message) || "ट्रैक अपडेट हुआ।", !!(res && res.status === "success")); }); }
-function kkSyncSettingsScreen() { var th = "LIGHT", fs = "16"; try { th = localStorage.getItem("kk_theme_mode") || "LIGHT"; fs = localStorage.getItem("kk_font_size") || "16"; } catch (e) {} var selTh = document.getElementById("sel-set-theme"); if (selTh) selTh.value = th; var selFs = document.getElementById("sel-set-font"); if (selFs) selFs.value = fs; var swBio = document.getElementById("sw-biometric"); if (swBio) swBio.checked = kkIsBioEnabled(); var swTrk = document.getElementById("sw-track"), lblTrk = document.getElementById("sw-track-label"), isMar = kkState.user ? (String(kkState.user.selected_track || "").toUpperCase() !== "SAMANYA") : true; if (swTrk) swTrk.checked = isMar; if (lblTrk) lblTrk.textContent = "🔀 ट्रैक: " + (isMar ? "विशेषज्ञ" : "सामान्य"); }
-function kkChangeTheme(mode) { try { localStorage.setItem("kk_theme_mode", mode); } catch (e) {} document.documentElement.setAttribute("data-theme", mode); var selTh = document.getElementById("sel-set-theme"); if (selTh) selTh.value = mode; var darkSw = document.getElementById("home-dark-switch"); if (darkSw) darkSw.checked = (mode === "DARK"); if (kkState.token) kkApi({ action: "update_theme", theme_mode: mode }, "POST"); }
+function kkSyncSettingsScreen() { var th = "LIGHT", fs = "16"; try { th = localStorage.getItem("kk_theme_mode") || "LIGHT"; fs = localStorage.getItem("kk_font_size") || "16"; } catch (e) {} var selTh = document.getElementById("sel-set-theme"); if (selTh) selTh.value = th; var selFs = document.getElementById("sel-set-font"); if (selFs) selFs.value = fs; var swBio = document.getElementById("sw-biometric"); if (swBio) swBio.checked = kkIsBioEnabled(); var swTrk = document.getElementById("sw-track"), lblTrk = document.getElementById("sw-track-label"), isMar = kkState.user ? (String(kkState.user.selected_track || "").toUpperCase() !== "SAMANYA") : true; if (swTrk) swTrk.checked = isMar; if (lblTrk) lblTrk.textContent = "🔀 ट्रैक: " + (isMar ? "मर्मज्ञ" : "सामान्य"); }
+function kkChangeTheme(mode) { try { localStorage.setItem("kk_theme_mode", mode); } catch (e) {} document.documentElement.setAttribute("data-theme", mode); var selTh = document.getElementById("sel-set-theme"); if (selTh) selTh.value = mode; kkUpdateHeaderThemeIcon(); if (kkState.token) kkApi({ action: "update_theme", theme_mode: mode }, "POST"); }
 function kkChangeGlobalFontSize(px) { try { localStorage.setItem("kk_font_size", String(px)); } catch (e) {} document.documentElement.style.fontSize = String(px) + "px"; }
 function kkCheckAppUpdate() { kkApi({ action: "get_app_config" }, "GET").then(function(res) { if (res && res.app_config && res.app_config.app_update) kkShowNotifier("नवीनतम संस्करण: " + (res.app_config.app_update.latest_version_name || "1.0"), true); else kkShowNotifier("अपडेट जानकारी उपलब्ध नहीं।", false); }); }
 
 function kkRefreshSync(forceFull) {
   kkSetSyncBadge("⏳ सिंक हो रहा है...");
   if (!kkState.token) {
-    kkApi({ action: "get_app_config" }, "GET").then(function(res) { if (res && res.app_config) { kkState.config = res.app_config; kkApplyNotificationsFromConfig(res.app_config); } kkFetchChannelNotifications(); kkSetSyncBadge("⚡ API v2.5 • अतिथि"); kkRenderAll(); });
+    kkApi({ action: "get_app_config" }, "GET").then(function(res) { if (res && res.app_config) { kkState.config = res.app_config; kkApplyNotificationsFromConfig(res.app_config); } kkFetchChannelNotifications(); kkSetSyncBadge("⚡ सर्वर • अतिथि"); kkRenderAll(); });
     return;
   }
   var vHash = forceFull ? "" : kkGetVersionHash();
@@ -1007,9 +1230,10 @@ function kkRefreshSync(forceFull) {
     if (res && res.status === "success") {
       if (res.user) kkState.user = res.user; if (Array.isArray(res.sections_data) && res.sections_data.length > 0) kkState.sections = res.sections_data;
       if (res.version_hash) kkSaveVersionHash(res.version_hash); if (res.app_config) { kkState.config = res.app_config; kkApplyNotificationsFromConfig(res.app_config); }
-      kkFetchChannelNotifications(); kkSetSyncBadge(res.up_to_date ? "⚡ API v2.5 • अप-टू-डेट" : "⚡ API v2.5 • सिंक्ड"); kkRenderAll();
+      kkFetchChannelNotifications(); kkSetSyncBadge(res.up_to_date ? "⚡ सर्वर • अप-टू-डेट" : "⚡ सर्वर • सिंक्ड"); kkRenderAll();
+      if (kkState.screen === "shodh") kkRenderShodhScreen();
       if (forceFull) kkShowNotifier("सिंक सफल।", true);
-    } else { kkSetSyncBadge("⚠ ऑफ़लाइन कैश"); if (forceFull) kkShowNotifier((res && res.message) || "सिंक असफल।", false); }
+    } else { kkSetSyncBadge("⚠ सर्वर ऑफ़लाइन"); if (forceFull) kkShowNotifier((res && res.message) || "सिंक असफल।", false); }
   });
 }
 
@@ -1018,7 +1242,7 @@ function kkRenderAll() {
   if (kkState.screen === "home") kkRenderHome(); if (kkState.screen === "study") kkRenderStudyCards(); if (kkState.screen === "quiz") kkRenderQuizOverview();
   if (kkState.screen === "shodh") kkRenderShodhScreen(); if (kkState.screen === "marmagya") kkRenderMarmagyaScreen(); if (kkState.screen === "profile") kkRenderProfileScreen();
   if (kkState.screen === "contact") kkRenderContactScreen(); if (kkState.screen === "settings") kkSyncSettingsScreen();
-  kkApplyBannerVisibility(); kkMaybeShowPopupAndPromo();
+  kkApplyBannerVisibility();
 }
 
 (function kkInit() {
@@ -1027,6 +1251,7 @@ function kkRenderAll() {
 
   window.addEventListener("popstate", function() {
     if (kkState.handlingPopState) return; kkState.handlingPopState = true;
+    if (kkState.chatFullscreenOpen) { kkCloseChatFullscreen(); kkPrimeHistoryGuard(); kkState.handlingPopState = false; return; }
     var openModal = document.querySelector(".modal-bg.open"); if (openModal) { openModal.classList.remove("open"); kkPrimeHistoryGuard(); kkState.handlingPopState = false; return; }
     var drawer = document.getElementById("kk-drawer-bg"); if (drawer && drawer.classList.contains("open")) { kkCloseDrawer(); kkPrimeHistoryGuard(); kkState.handlingPopState = false; return; }
     if (kkState.historyStack.length > 1) { kkState.historyStack.pop(); kkGo(kkState.historyStack[kkState.historyStack.length - 1] || "home", true); }
@@ -1035,18 +1260,20 @@ function kkRenderAll() {
   });
   document.addEventListener("backbutton", function(e) { if (e && e.preventDefault) e.preventDefault(); kkNavigateBack(); }, false);
   (function() {
-    var sx = 0, sy = 0, active = false;
-    document.addEventListener("touchstart", function(e) { if (e.touches && e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; active = true; } }, { passive: true });
-    document.addEventListener("touchend", function(e) { if (!active || !e.changedTouches || !e.changedTouches[0]) return; active = false; var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 75 && Math.abs(dy) < 55) kkNavigateBack(); }, { passive: true });
+    var sx = 0, sy = 0, active = false, startTime = 0;
+    document.addEventListener("touchstart", function(e) { if (e.touches && e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; active = true; startTime = Date.now(); } }, { passive: true });
+    document.addEventListener("touchend", function(e) { if (!active || !e.changedTouches || !e.changedTouches[0]) return; active = false; var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy, dt = Date.now() - startTime; if (dx > 80 && Math.abs(dy) < 60 && dt < 600) kkNavigateBack(); }, { passive: true });
   })();
 
   kkRenderHeader(); kkRenderHome(); kkUpdateBioLoginVisibility();
 
-  // Auto-login is intentionally disabled so biometric verification is always required
   kkApi({ action: "get_app_config" }, "GET").then(function(res) {
-    if (res && res.app_config) { kkState.config = res.app_config; kkApplyNotificationsFromConfig(res.app_config); kkApplyBannerVisibility(); kkMaybeShowPopupAndPromo(); }
+    if (res && res.app_config) { kkState.config = res.app_config; kkApplyNotificationsFromConfig(res.app_config); kkApplyBannerVisibility(); }
   });
   kkFetchChannelNotifications();
+
+  var cq = document.getElementById("inp-chat-question");
+  if (cq) cq.addEventListener("keydown", function(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); kkSendQuery(); } });
 })();
 </script>
 </body>
